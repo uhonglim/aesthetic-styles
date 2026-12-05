@@ -131,7 +131,7 @@
     controls.autoRotateSpeed = 0.6;
     controls.maxPolarAngle = Math.PI / 2.08;
     controls.minDistance = 12;
-    controls.maxDistance = 140;
+    controls.maxDistance = 180;
 
     // ---------- 程序生成的贴图 ----------
     function canvasTex(w, h, draw) {
@@ -577,7 +577,7 @@
       camera.updateProjectionMatrix();
     }
     addEventListener("resize", resize); resize();
-    if (innerWidth < 720) camera.position.set(60, 32, 66);
+    if (innerWidth < innerHeight) { camera.fov = 50; camera.updateProjectionMatrix(); camera.position.set(68, 40, 78); }
 
     const tmp = new THREE.Vector3();
     function frame(t) {
