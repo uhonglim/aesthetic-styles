@@ -1,0 +1,378 @@
+{
+ "prototypes": [
+  {
+   "name": "villa_a",
+   "kind": "villa",
+   "W": 16,
+   "D": 13,
+   "floors": 2,
+   "H": 12.18,
+   "tris0": 14606,
+   "tris1": 1894
+  },
+  {
+   "name": "villa_b",
+   "kind": "villa",
+   "W": 18,
+   "D": 15,
+   "floors": 2,
+   "H": 12.66,
+   "tris0": 34058,
+   "tris1": 3350
+  },
+  {
+   "name": "villa_c",
+   "kind": "villa",
+   "W": 15,
+   "D": 12,
+   "floors": 2,
+   "H": 11.55,
+   "tris0": 30834,
+   "tris1": 1634
+  },
+  {
+   "name": "villa_d",
+   "kind": "villa",
+   "W": 20,
+   "D": 14,
+   "floors": 3,
+   "H": 16.32,
+   "tris0": 32172,
+   "tris1": 5732
+  },
+  {
+   "name": "villa_e",
+   "kind": "villa",
+   "W": 14,
+   "D": 14,
+   "floors": 2,
+   "H": 12.42,
+   "tris0": 20666,
+   "tris1": 1918
+  },
+  {
+   "name": "villa_f",
+   "kind": "villa",
+   "W": 22,
+   "D": 16,
+   "floors": 2,
+   "H": 11.55,
+   "tris0": 57910,
+   "tris1": 3946
+  },
+  {
+   "name": "villa_g",
+   "kind": "villa",
+   "W": 12,
+   "D": 11,
+   "floors": 2,
+   "H": 11.7,
+   "tris0": 13140,
+   "tris1": 2104
+  },
+  {
+   "name": "villa_h",
+   "kind": "villa",
+   "W": 26,
+   "D": 18,
+   "floors": 3,
+   "H": 17.28,
+   "tris0": 67414,
+   "tris1": 6578
+  },
+  {
+   "name": "villa_i",
+   "kind": "villa",
+   "W": 17,
+   "D": 12,
+   "floors": 2,
+   "H": 9.85,
+   "tris0": 37240,
+   "tris1": 3228
+  },
+  {
+   "name": "villa_j",
+   "kind": "villa",
+   "W": 34,
+   "D": 16,
+   "floors": 3,
+   "H": 16.8,
+   "tris0": 45130,
+   "tris1": 5582
+  },
+  {
+   "name": "minnan_a",
+   "kind": "minnan",
+   "W": 14,
+   "D": 10,
+   "floors": 1,
+   "H": 9.89,
+   "tris0": 3476,
+   "tris1": 700
+  },
+  {
+   "name": "minnan_b",
+   "kind": "minnan",
+   "W": 20,
+   "D": 12,
+   "floors": 1,
+   "H": 10.39,
+   "tris0": 4308,
+   "tris1": 764
+  },
+  {
+   "name": "minnan_c",
+   "kind": "minnan",
+   "W": 10,
+   "D": 8,
+   "floors": 1,
+   "H": 8.79,
+   "tris0": 3044,
+   "tris1": 700
+  },
+  {
+   "name": "minnan_d",
+   "kind": "minnan",
+   "W": 26,
+   "D": 14,
+   "floors": 1,
+   "H": 11.49,
+   "tris0": 4980,
+   "tris1": 764
+  },
+  {
+   "name": "shop_2",
+   "kind": "shop",
+   "W": 9.2,
+   "D": 14,
+   "floors": 3,
+   "H": 12.4,
+   "tris0": 1492,
+   "tris1": 516
+  },
+  {
+   "name": "shop_3",
+   "kind": "shop",
+   "W": 13.8,
+   "D": 14,
+   "floors": 3,
+   "H": 13.7,
+   "tris0": 2218,
+   "tris1": 778
+  },
+  {
+   "name": "shop_4",
+   "kind": "shop",
+   "W": 18.4,
+   "D": 15,
+   "floors": 3,
+   "H": 13.6,
+   "tris0": 3254,
+   "tris1": 1126
+  },
+  {
+   "name": "shop_3b",
+   "kind": "shop",
+   "W": 13.8,
+   "D": 12,
+   "floors": 2,
+   "H": 10.2,
+   "tris0": 1482,
+   "tris1": 602
+  },
+  {
+   "name": "house_a",
+   "kind": "house",
+   "W": 10,
+   "D": 9,
+   "floors": 2,
+   "H": 9.95,
+   "tris0": 5102,
+   "tris1": 786
+  },
+  {
+   "name": "house_b",
+   "kind": "house",
+   "W": 8,
+   "D": 7,
+   "floors": 2,
+   "H": 9.65,
+   "tris0": 2386,
+   "tris1": 538
+  },
+  {
+   "name": "house_c",
+   "kind": "house",
+   "W": 12,
+   "D": 9,
+   "floors": 3,
+   "H": 11.85,
+   "tris0": 24568,
+   "tris1": 2500
+  },
+  {
+   "name": "house_d",
+   "kind": "house",
+   "W": 9,
+   "D": 8,
+   "floors": 2,
+   "H": 9.7,
+   "tris0": 6456,
+   "tris1": 1388
+  },
+  {
+   "name": "house_e",
+   "kind": "house",
+   "W": 7,
+   "D": 6,
+   "floors": 1,
+   "H": 5.8,
+   "tris0": 998,
+   "tris1": 262
+  },
+  {
+   "name": "house_f",
+   "kind": "house",
+   "W": 11,
+   "D": 10,
+   "floors": 2,
+   "H": 8.45,
+   "tris0": 22364,
+   "tris1": 1968
+  },
+  {
+   "name": "house_g",
+   "kind": "house",
+   "W": 14,
+   "D": 10,
+   "floors": 2,
+   "H": 10.48,
+   "tris0": 6690,
+   "tris1": 962
+  },
+  {
+   "name": "modern_a",
+   "kind": "modern",
+   "W": 14,
+   "D": 10,
+   "floors": 4,
+   "H": 15.1,
+   "tris0": 5478,
+   "tris1": 1470
+  },
+  {
+   "name": "modern_b",
+   "kind": "modern",
+   "W": 20,
+   "D": 12,
+   "floors": 5,
+   "H": 18.1,
+   "tris0": 9626,
+   "tris1": 2450
+  },
+  {
+   "name": "modern_c",
+   "kind": "modern",
+   "W": 10,
+   "D": 9,
+   "floors": 3,
+   "H": 12.1,
+   "tris0": 3586,
+   "tris1": 1018
+  },
+  {
+   "name": "modern_d",
+   "kind": "modern",
+   "W": 26,
+   "D": 13,
+   "floors": 6,
+   "H": 21.1,
+   "tris0": 13846,
+   "tris1": 3502
+  },
+  {
+   "name": "church_g",
+   "kind": "church",
+   "W": 12,
+   "D": 26,
+   "floors": 1,
+   "H": 28.57,
+   "tris0": 5643,
+   "tris1": 2047
+  },
+  {
+   "name": "church_r",
+   "kind": "church",
+   "W": 14,
+   "D": 24,
+   "floors": 1,
+   "H": 22.02,
+   "tris0": 3854,
+   "tris1": 1394
+  },
+  {
+   "name": "shed_a",
+   "kind": "shed",
+   "W": 6,
+   "D": 4,
+   "floors": 1,
+   "H": 4.75,
+   "tris0": 722,
+   "tris1": 218
+  },
+  {
+   "name": "shed_b",
+   "kind": "shed",
+   "W": 9,
+   "D": 5,
+   "floors": 1,
+   "H": 5.0,
+   "tris0": 958,
+   "tris1": 262
+  }
+ ],
+ "trees": [
+  {
+   "name": "tree_palm",
+   "kind": "palm",
+   "H": 9.403092732337203,
+   "tris0": 456,
+   "tris1": 264
+  },
+  {
+   "name": "tree_palm2",
+   "kind": "palm",
+   "H": 11.868102815667747,
+   "tris0": 456,
+   "tris1": 264
+  },
+  {
+   "name": "tree_banyan",
+   "kind": "banyan",
+   "H": 12,
+   "tris0": 708,
+   "tris1": 236
+  },
+  {
+   "name": "tree_broad",
+   "kind": "broad",
+   "H": 7.893843130827593,
+   "tris0": 322,
+   "tris1": 122
+  },
+  {
+   "name": "tree_broad2",
+   "kind": "broad",
+   "H": 10.203921665338418,
+   "tris0": 322,
+   "tris1": 122
+  },
+  {
+   "name": "tree_broad3",
+   "kind": "broad",
+   "H": 10.859537527460496,
+   "tris0": 322,
+   "tris1": 122
+  }
+ ]
+}

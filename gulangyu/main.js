@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Sky } from "three/addons/objects/Sky.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
@@ -135,9 +137,10 @@ const waterNormal = (() => {
     const dx = hh(x + 1, y) - hh(x - 1, y), dy = hh(x, y + 1) - hh(x, y - 1), n = new THREE.Vector3(-dx * 3, -dy * 3, 1).normalize(), i = (y * W + x) * 4;
     img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255;
   }
-  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1400, 1400); return t;
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(500, 500); return t;
 })();
-const waterMat = new THREE.MeshPhysicalMaterial({ color: "#3f7f88", roughness: 0.08, metalness: 0, transparent: true, opacity: 0.9, normalMap: waterNormal, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 1.1, clearcoat: 0.6 });
+const waterMat = new THREE.MeshPhysicalMaterial({ color: "#3f7f88", roughness: 0.08, metalness: 0, transparent: true, opacity: 0.9, normalMap: waterNormal, normalScale: new THREE.Vector2(0.12, 0.12), envMapIntensity: 1.1, clearcoat: 0.6 });
+{ const fl = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshLambertMaterial({ color: "#3b7782" })); fl.rotation.x = -Math.PI / 2; fl.position.y = -9; scene.add(fl); }
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), waterMat); sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.receiveShadow = true; scene.add(sea);
 
 // ================= 对岸：厦门岛、海沧、漳州的海岸和天际线 =================
@@ -175,7 +178,24 @@ for (let n = 0; n < 4000 && towers.length < (MOBILE ? 260 : 520); n++) {
 towers.push([1990, 1010, 34, 30, 300], [2060, 1080, 34, 30, 260]);
 {
   const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const m = new THREE.MeshStandardMaterial({ color: "#d9dde0", roughness: 0.55, metalness: 0.15 });
+  const fc = document.createElement("canvas"); fc.width = fc.height = 256; const fg = fc.getContext("2d");
+  fg.fillStyle = "#dfe3e4"; fg.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 8; c++) { const l = 40 + rnd() * 25; fg.fillStyle = `hsl(205,18%,${l}%)`; fg.fillRect(c * 32 + 5, r * 16 + 3, 24, 10); }
+  const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.5, metalness: 0.1 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTw; varying vec3 vTn;").replace("#include <project_vertex>", `#include <project_vertex>
+      vec4 tw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        tw = instanceMatrix * tw; vTn = normalize(mat3(instanceMatrix) * objectNormal);
+      #else
+        vTn = objectNormal;
+      #endif
+      vTw = (modelMatrix * tw).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTw; varying vec3 vTn;").replace("#include <map_fragment>", `
+      vec2 tuv = abs(vTn.x) > 0.5 ? vTw.zy : vTw.xy; tuv /= vec2(26.0, 52.0);
+      vec4 tc = texture2D(map, tuv); diffuseColor.rgb *= abs(vTn.y) > 0.5 ? vec3(0.8) : tc.rgb;`);
+  };
   const im = new THREE.InstancedMesh(g, m, towers.length), o = new THREE.Object3D();
   towers.forEach(([x, z, w, d, h], i) => { o.position.set(x, 2, z); o.rotation.y = R(-0.2, 0.2); o.scale.set(w, h, d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color().setHSL(R(0.55, 0.6), R(0.02, 0.1), R(0.72, 0.86))); });
   im.castShadow = false; im.receiveShadow = false; scene.add(im);
@@ -186,37 +206,171 @@ towers.push([1990, 1010, 34, 30, 300], [2060, 1080, 34, 30, 260]);
   });
 }
 
-// ================= 建筑体量（第一轮：按 OSM 轮廓拉伸） =================
-const WALLS = [["#f1ece2", 30], ["#ebdfc6", 22], ["#dcc095", 9], ["#e7d2c5", 9], ["#a8573c", 20], ["#cdc6ba", 6], ["#d8d4c4", 4]];
-const wallPick = h => { let t = h * 100; for (const [c, w] of WALLS) { if ((t -= w) < 0) return c; } return WALLS[0][0]; };
-const ROOFS = ["#a5452b", "#b4532f", "#93402a", "#a94d36"];
-const bGeos = [];
-let nB = 0;
-D.buildings.forEach(b => {
-  const p = pts(b.p);
-  const h1 = hash(b.id % 100000 + 0.37), h2 = hash(b.id % 99991 + 0.71), h3 = hash(b.id % 7919 + 0.13);
-  const area = b.o[2] * b.o[3];
-  let lv = b.l || (area < 45 ? 1 + (h1 < 0.5) : area > 900 ? 3 + (h1 < 0.4) : 2 + (h1 < 0.45));
-  if (b.t === 3 && !b.l) lv = 3;
-  const H = lv * 3.5 + 0.6;
-  let lo = 1e9, hi = -1e9;
-  p.forEach(([x, z]) => { const y = hAt(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); });
-  const cy = hAt(b.o[0], b.o[1]); lo = Math.min(lo, cy); hi = Math.max(hi, cy);
-  const base = Math.max(lo - 0.8, 0.3), top = hi + H;
-  const sh = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)));
-  let g;
-  try { g = new THREE.ExtrudeGeometry(sh, { depth: top - base, bevelEnabled: false }); } catch (e) { return; }
-  g.rotateX(-Math.PI / 2); g.translate(0, base, 0);
-  g = g.index ? g.toNonIndexed() : g;
-  const wall = new THREE.Color(wallPick(h2)), roof = new THREE.Color(h3 < 0.78 ? ROOFS[Math.floor(h3 * 40) % 4] : "#cfc9bd");
-  const nrm = g.attributes.normal, col = new Float32Array(nrm.count * 3);
-  for (let i = 0; i < nrm.count; i++) { const c = nrm.getY(i) > 0.5 ? roof : wall; col.set([c.r, c.g, c.b], i * 3); }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  g.deleteAttribute("uv");
-  bGeos.push(g); nB++;
+// ================= 建筑：Blender 建的原型库（gulangyu/prototypes.glb），按 OSM 轮廓挑选、缩放、摆放 =================
+const LD = t => { const e = document.getElementById("loading"); if (e) e.textContent = t; console.log("[load]", t); };
+LD("加载模型…");
+const META = await (await fetch("gulangyu/prototypes.json?v=3")).json();
+const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/");
+LD("加载模型… 原型表已读");
+const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync("gulangyu/prototypes.glb?v=3", e => { if (e.total) LD(`加载模型… ${Math.round(e.loaded / e.total * 100)}%`); }).catch(e => { LD("模型加载失败：" + e.message); throw e; });
+LD("模型已加载，摆放房子…");
+const TL = new THREE.TextureLoader(), ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const tex = (n, srgb = true) => { const t = TL.load(`gulangyu/tex/${n}.jpg?v=2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t; };
+const T = {}; ["plaster", "brick", "roof", "granite", "paving", "wood", "floor"].forEach(n => { T[n] = tex(n); if (!MOBILE) T[n + "_n"] = tex(n + "_n", false); });
+const N = n => (MOBILE ? null : T[n + "_n"]);
+const std = o => new THREE.MeshStandardMaterial(o);
+const PM = {
+  plaster: std({ map: T.plaster, normalMap: N("plaster"), roughness: 0.92 }),
+  trim: std({ map: T.plaster, color: "#fffdf8", roughness: 0.8 }),
+  brick: std({ map: T.brick, normalMap: N("brick"), roughness: 0.88 }),
+  roof: std({ map: T.roof, normalMap: N("roof"), roughness: 0.78 }),
+  granite: std({ map: T.granite, normalMap: N("granite"), roughness: 0.82 }),
+  paving: std({ map: T.paving, roughness: 0.85 }),
+  concrete: std({ map: T.paving, color: "#e9e6df", roughness: 0.9 }),
+  wood: std({ map: T.wood, color: "#c09068", roughness: 0.7 }),
+  shutter: std({ map: T.wood, color: "#6f9e88", roughness: 0.6 }),
+  floor: std({ map: T.floor, roughness: 0.7 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: "#2b3539", roughness: 0.12, metalness: 0.1, envMapIntensity: 1.4, emissive: "#ffc77a", emissiveIntensity: 0 }),
+  metal: std({ color: "#2a2a28", roughness: 0.5, metalness: 0.6 }),
+  leaf: std({ color: "#ffffff", roughness: 0.85 }),
+  trunk: std({ color: "#6e6255", roughness: 0.95 })
+};
+PM.trim.name = "trim";
+const PARTS = {};  // 节点名 -> [{geo, mat}]
+gltf.scene.updateMatrixWorld(true);
+gltf.scene.children.forEach(node => {
+  const list = [];
+  node.traverse(o => { if (o.isMesh) list.push({ geo: o.geometry, mat: (o.material && o.material.name) || "plaster" }); });
+  PARTS[node.name] = list;
 });
-const massMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-const mass = new THREE.Mesh(mergeGeometries(bGeos), massMat); mass.castShadow = mass.receiveShadow = true; scene.add(mass);
+
+// 最近的街巷点：决定房子正面朝哪边
+const RG = new Map(), RC = 20;
+D.roads.forEach(r => { for (let i = 2; i < r.p.length; i += 2) {
+  const [x0, z0, x1, z1] = [r.p[i - 2], r.p[i - 1], r.p[i], r.p[i + 1]], L = Math.hypot(x1 - x0, z1 - z0);
+  for (let t = 0; t <= L; t += 3) { const x = x0 + (x1 - x0) * t / (L || 1), z = z0 + (z1 - z0) * t / (L || 1), k = `${Math.floor(x / RC)},${Math.floor(z / RC)}`; if (!RG.has(k)) RG.set(k, []); RG.get(k).push([x, z, r.n || ""]); }
+} });
+function nearestRoad(x, z) {
+  let best = null, bd = 1e9; const cx = Math.floor(x / RC), cz = Math.floor(z / RC);
+  for (let r = 1; r <= 4 && !best; r++) for (let i = cx - r; i <= cx + r; i++) for (let j = cz - r; j <= cz + r; j++) (RG.get(`${i},${j}`) || []).forEach(q => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q; } });
+  return best ? { x: best[0], z: best[1], n: best[2], d: bd } : null;
+}
+const SHOP_STREETS = /龙头路|泉州路|中华路|锦祥|市场路|福建路|晃岩路|安海路|港后路/;
+const BY_KIND = {}; META.prototypes.forEach(p => { (BY_KIND[p.kind] = BY_KIND[p.kind] || []).push(p); });
+const WALL_TINTS = ["#ffffff", "#ffffff", "#fbf3e4", "#f6e9d2", "#f3e0cf", "#efe2c2", "#e9dcc9", "#f4ead8", "#e7e3da", "#f2dfc9"];
+function candidates(b, area, road) {
+  const name = b.n || "";
+  if (b.t === 6 || /堂|教/.test(name)) return area > 180 ? BY_KIND.church : BY_KIND.villa;
+  if ((b.l || 0) >= 4) return BY_KIND.modern;
+  if (area < 38) return BY_KIND.shed.concat(BY_KIND.house.filter(p => p.W * p.D < 60));
+  if ((b.t === 2 || (road && road.d < 10 && SHOP_STREETS.test(road.n))) && area < 600 && b.o[3] > 6) return BY_KIND.shop;
+  if (b.t === 3 || area > 900) return [...BY_KIND.villa.filter(p => p.W * p.D > 300), ...BY_KIND.modern.filter(p => p.floors >= 5)];
+  if (area < 120) return [...BY_KIND.house, ...BY_KIND.minnan.filter(p => p.W * p.D < 120)];
+  if (area < 280) return [...BY_KIND.house, ...BY_KIND.minnan, ...BY_KIND.villa.filter(p => p.W * p.D < 220), ...BY_KIND.modern.filter(p => p.floors <= 4)];
+  return [...BY_KIND.villa, ...BY_KIND.minnan.filter(p => p.W * p.D > 150), ...BY_KIND.modern.filter(p => p.floors >= 4)];
+}
+const PLACE = new Map(); // 原型名 -> [{m: Matrix4, c: Vector3, tint}]
+const plinths = [];
+let nB = 0;
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+D.buildings.forEach(b => {
+  const [cx, cz, w, d, ang] = b.o, area = w * d, road = nearestRoad(cx, cz);
+  const cands = candidates(b, area, road) || BY_KIND.house;
+  const h = k => hash((b.id % 99991) * 1.37 + k);
+  let best = null, bs = 1e9;
+  cands.forEach((p, i) => {
+    const pl = Math.max(p.W, p.D), ps = Math.min(p.W, p.D);
+    const sc = Math.abs(Math.log((pl / ps) / (w / Math.max(d, 1)))) + 0.6 * Math.abs(Math.log((pl * ps) / area)) + 0.9 * hash(b.id * 0.013 + i * 7.1);
+    if (sc < bs) { bs = sc; best = p; }
+  });
+  const p = best, longX = p.W >= p.D;
+  let theta = longX ? -ang : Math.PI / 2 - ang;
+  const sx = longX ? w / p.W : d / p.W, sz = longX ? d / p.D : w / p.D;
+  // 正面（局部 +z）朝向最近的路
+  if (road) { const fx = Math.sin(theta), fz = Math.cos(theta); if (fx * (road.x - cx) + fz * (road.z - cz) < 0) theta += Math.PI; }
+  const pp = pts(b.p); let lo = 1e9, sum = 0;
+  pp.forEach(([x, z]) => { const y = hAt(x, z); lo = Math.min(lo, y); sum += y; });
+  const ground = Math.max(sum / pp.length, 0.4);
+  const ys = THREE.MathUtils.clamp(Math.sqrt(sx * sz), 0.85, 1.12);
+  _q.setFromAxisAngle(UP, theta); _s.set(sx, ys, sz); _p.set(cx, ground, cz);
+  if (!PLACE.has(p.name)) PLACE.set(p.name, []);
+  PLACE.get(p.name).push({ m: new THREE.Matrix4().compose(_p, _q, _s), c: new THREE.Vector3(cx, ground, cz), tint: new THREE.Color(WALL_TINTS[Math.floor(h(3) * WALL_TINTS.length)]) });
+  if (ground - lo > 1.4) plinths.push(new THREE.Matrix4().compose(new THREE.Vector3(cx, lo - 0.5, cz), _q, new THREE.Vector3(w + 0.6, ground - lo + 0.3, d + 0.6)));
+  nB++;
+});
+
+// 实例化：每个原型的每个材质部件各一个 InstancedMesh，近处 L0、远处 L1
+const LODS = [], LOD_D = MOBILE ? 230 : 420;
+function buildInstances(name, list, tintMat, lodD = null) {
+  const lod = [0, 1].map(l => (PARTS[`${name}_L${l}`] || []).map(({ geo, mat }) => {
+    const im = new THREE.InstancedMesh(geo, PM[mat] || PM.plaster, list.length);
+    im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
+    if (mat === tintMat) { list.forEach((it, i) => im.setColorAt(i, it.tint)); }
+    scene.add(im); return im;
+  }));
+  LODS.push({ list, lod, d2: (lodD || LOD_D) ** 2 });
+}
+PLACE.forEach((list, name) => buildInstances(name, list, "plaster"));
+{
+  const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const im = new THREE.InstancedMesh(g, PM.granite, plinths.length); plinths.forEach((m, i) => im.setMatrixAt(i, m));
+  im.castShadow = im.receiveShadow = true; scene.add(im);
+}
+
+LD("种树…");
+// ================= 树：林地密、园子中等、路边和院子零散，避开房子和路 =================
+const OCC = document.createElement("canvas"), OCC_S = 0.5; // 每像素 2 米
+OCC.width = Math.ceil(GW * OCC_S); OCC.height = Math.ceil(GH * OCC_S);
+const occCtx = OCC.getContext("2d", { willReadFrequently: true });
+{
+  const g = occCtx; g.setTransform(OCC_S, 0, 0, OCC_S, -GX0 * OCC_S, -GZ0 * OCC_S);
+  const poly = (f, style, lw) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) (i ? g.lineTo : g.moveTo).call(g, f[i], f[i + 1]); g.closePath(); if (lw) { g.lineWidth = lw; g.strokeStyle = style; g.stroke(); } g.fillStyle = style; g.fill(); };
+  g.fillStyle = "rgb(0,0,0)"; g.fillRect(GX0, GZ0, GW, GH);
+  poly(D.island, "rgb(40,0,0)");
+  D.areas.forEach(a => { const v = { wood: 255, park: 150, garden: 150, grass: 90 }[a.k]; if (v) poly(a.p, `rgb(${v},0,0)`); if (a.k === "water" || a.k === "beach" || a.k === "pitch") poly(a.p, "rgb(0,0,0)"); });
+  g.lineCap = g.lineJoin = "round";
+  D.roads.forEach(r => { g.beginPath(); for (let i = 0; i < r.p.length; i += 2) (i ? g.lineTo : g.moveTo).call(g, r.p[i], r.p[i + 1]); g.lineWidth = 5; g.strokeStyle = "rgb(0,0,255)"; g.stroke(); });
+  D.buildings.forEach(b => poly(b.p, "rgb(0,0,255)", 4));
+}
+const OCCD = occCtx.getImageData(0, 0, OCC.width, OCC.height).data;
+const occAt = (x, z) => { const i = Math.floor((x - GX0) * OCC_S), j = Math.floor((z - GZ0) * OCC_S); if (i < 0 || j < 0 || i >= OCC.width || j >= OCC.height) return [0, 255]; const k = (j * OCC.width + i) * 4; return [OCCD[k], OCCD[k + 2]]; };
+const TREE_PLACE = new Map(META.trees.map(t => [t.name, []]));
+const MAX_TREES = MOBILE ? 3500 : 9000;
+let nT = 0;
+for (let n = 0; n < 160000 && nT < MAX_TREES; n++) {
+  const x = R(GX0, GX0 + GW), z = R(GZ0, GZ0 + GH), [dens, blk] = occAt(x, z);
+  if (blk > 0 || dens === 0) continue;
+  if (rnd() > (dens / 255) * 0.95) continue;
+  const y = hAt(x, z); if (y < 1.2) continue;
+  const coast = !inPoly(ISLAND, x + 25, z) || !inPoly(ISLAND, x - 25, z) || !inPoly(ISLAND, x, z + 25) || !inPoly(ISLAND, x, z - 25);
+  const k = rnd();
+  const name = coast && k < 0.55 ? (k < 0.3 ? "tree_palm" : "tree_palm2") : dens > 120 && k < 0.012 ? "tree_banyan" : k < 0.06 ? "tree_palm" : ["tree_broad", "tree_broad2", "tree_broad3"][Math.floor(rnd() * 3)];
+  const s = name === "tree_banyan" ? R(0.9, 1.3) : R(0.75, 1.35);
+  _q.setFromAxisAngle(UP, rnd() * 6.28); _s.set(s, s * R(0.9, 1.1), s); _p.set(x, y - 0.2, z);
+  TREE_PLACE.get(name).push({ m: new THREE.Matrix4().compose(_p, _q, _s), c: new THREE.Vector3(x, y, z), tint: new THREE.Color().setHSL(R(0.21, 0.3), R(0.28, 0.45), R(0.2, 0.3)) });
+  nT++;
+}
+TREE_PLACE.forEach((list, name) => list.length && buildInstances(name, list, "leaf", MOBILE ? 150 : 260));
+
+// LOD：每隔几帧按离相机的距离把实例分到 L0 / L1
+
+function updateLOD() {
+  let sig = 0;
+  LODS.forEach(({ list, lod, d2 }) => {
+    let n0 = 0, n1 = 0;
+    list.forEach(it => {
+      const near = it.c.distanceToSquared(camera.position) < d2;
+      const ims = lod[near ? 0 : 1], k = near ? n0++ : n1++;
+      ims.forEach(im => { im.setMatrixAt(k, it.m); if (im.instanceColor) im.setColorAt(k, it.tint); });
+      if (near) sig += 1;
+    });
+    lod[0].forEach(im => { im.count = n0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+    lod[1].forEach(im => { im.count = n1; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+  });
+  return sig;
+}
+updateLOD();
+LD("完成");
 
 // ================= 码头 =================
 {
@@ -233,7 +387,7 @@ const mass = new THREE.Mesh(mergeGeometries(bGeos), massMat); mass.castShadow = 
   if (geos.length) { const m = new THREE.Mesh(mergeGeometries(geos), pm); m.castShadow = m.receiveShadow = true; scene.add(m); }
 }
 
-document.getElementById("stats").textContent = `${nB.toLocaleString()} 栋建筑 · ${D.roads.length} 段街巷 · 全部按 OSM 轮廓摆放`;
+document.getElementById("stats").textContent = `${nB.toLocaleString()} 栋建筑（${META.prototypes.length} 种 Blender 原型）· ${nT.toLocaleString()} 棵树 · ${D.roads.length} 段街巷`;
 
 // ================= 光、天空、雾 =================
 const sky = new Sky(); sky.scale.setScalar(60000); scene.add(sky);
@@ -313,7 +467,8 @@ function resize() {
   tsH.uniforms.dir.value.set(px * renderer.getPixelRatio(), 0); tsV.uniforms.dir.value.set(0, py * renderer.getPixelRatio());
 }
 addEventListener("resize", resize); resize();
-if (innerWidth < innerHeight) { camera.fov = 44; camera.updateProjectionMatrix(); camera.position.set(-1900, 1700, 1900); }
+const PORT = [-1750, 2500, 1750];
+if (innerWidth < innerHeight) { camera.fov = 56; camera.updateProjectionMatrix(); camera.position.set(...PORT); }
 
 // ================= 标注 =================
 const findB = n => D.buildings.find(b => b.n === n);
@@ -356,7 +511,7 @@ document.getElementById("bDay").onclick = () => setMode("day");
 document.getElementById("bDusk").onclick = () => setMode("dusk");
 let fly = null;
 function flyTo(pos, target) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), s: performance.now() }; setRotate(false); }
-document.getElementById("bAir").onclick = () => flyTo(innerWidth < innerHeight ? [-1900, 1700, 1900] : HOME.p, HOME.t);
+document.getElementById("bAir").onclick = () => flyTo(innerWidth < innerHeight ? PORT : HOME.p, HOME.t);
 controls.addEventListener("start", () => { fly = null; });
 
 // 标注遮挡：沿视线采样地形高度
@@ -364,11 +519,12 @@ const blocked = (a, b) => { for (let t = 0.04; t < 0.96; t += 0.04) { const x = 
 
 // ================= 循环 =================
 const tmp = new THREE.Vector3(), clock = new THREE.Clock();
-let frameN = 0;
+let frameN = 0, lodSigN = 0;
 function frame(t) {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (fly) { const k = Math.min(1, (t - fly.s) / 2200), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
   controls.update();
+  if (frameN % 15 === 0) { const sg = updateLOD(); if (Math.abs(sg - lodSigN) > 20) { renderer.shadowMap.needsUpdate = true; lodSigN = sg; } }
   // 移轴强度跟着俯角和距离走：越高越像沙盘，平视时关掉
   const dist = camera.position.distanceTo(controls.target), pitch = Math.asin(Math.min(1, (camera.position.y - controls.target.y) / dist));
   const amt = tilt ? THREE.MathUtils.clamp((pitch - 0.12) / 0.5, 0, 1) * THREE.MathUtils.clamp(dist / 900, 0.35, 1) * (MOBILE ? 2.2 : 3.2) : 0;
