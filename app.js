@@ -93,31 +93,33 @@
     },
     // 马头墙
     horsewall(st) {
-      const W = 320, H = 160;
-      let out = `<rect width='${W}' height='${H}' fill='#EDE6D6'/>`;
-      const wall = (x, base, w, steps, shade) => {
-        const sh = 14, sw = w / (steps * 2 + 1);
-        let pts = [[x, H]], cx = x, cy = base;
-        pts.push([cx, cy]);
-        for (let i = 0; i < steps; i++) { cx += sw; pts.push([cx, cy]); cy -= sh; pts.push([cx, cy]); }
-        cx += sw; pts.push([cx, cy]);
-        for (let i = 0; i < steps; i++) { cy += sh; pts.push([cx, cy]); cx += sw; pts.push([cx, cy]); }
-        pts.push([cx, H]);
-        let caps = "";
-        // 黛瓦压顶
-        let px = x, py = base;
-        for (let i = 0; i < steps; i++) { caps += `<rect x='${px - 3}' y='${py - 5}' width='${sw + 6}' height='6' fill='#2E3135'/>`; px += sw; py -= sh; }
-        caps += `<rect x='${px - 3}' y='${py - 5}' width='${sw + 6}' height='6' fill='#2E3135'/>`;
-        px += sw;
-        for (let i = 0; i < steps; i++) { py += sh; caps += `<rect x='${px - 3}' y='${py - 5}' width='${sw + 6}' height='6' fill='#2E3135'/>`; px += sw; }
-        return `<polygon points='${pts.map(p => p.join(",")).join(" ")}' fill='${shade}'/>` + caps;
+      const W = 340, H = 160;
+      let out = `<rect width='${W}' height='${H}' fill='#E4E2DC'/>`;
+      // 阶梯山墙：先升 n 级再降 n 级，每级顶上压一条黛瓦
+      const wall = (x, base, sw, sh, n, body, win) => {
+        const segs = 2 * n + 1, lvl = i => Math.min(i, 2 * n - i);
+        const pts = [[x, H]];
+        for (let i = 0; i < segs; i++) {
+          const y = base - lvl(i) * sh;
+          pts.push([x + i * sw, y], [x + (i + 1) * sw, y]);
+        }
+        pts.push([x + segs * sw, H]);
+        let s = `<polygon points='${pts.map(p => p.join(",")).join(" ")}' fill='${body}' stroke='#B9B6AE' stroke-width='.8'/>`;
+        for (let i = 0; i < segs; i++) {
+          const y = base - lvl(i) * sh, x0 = x + i * sw - 4;
+          s += `<rect x='${x0}' y='${y - 7}' width='${sw + 8}' height='7' fill='#2E3135'/>`;
+          s += `<path d='M${x0} ${y - 7}l-3 -4M${x0 + sw + 8} ${y - 7}l3 -4' stroke='#2E3135' stroke-width='2.4'/>`;
+          s += `<rect x='${x0 + 4}' y='${y}' width='${sw}' height='3' fill='#2E3135' opacity='.15'/>`;
+        }
+        if (win) s += `<rect x='${x + segs * sw / 2 - 7}' y='${base + 18}' width='14' height='18' fill='#2E3135'/>`;
+        return s;
       };
-      out += wall(-40, 70, 200, 2, "#D9D6CF");
-      out += wall(150, 60, 220, 2, "#D9D6CF");
-      out += wall(40, 100, 180, 2, "#F3F1EB");
-      out += wall(210, 112, 150, 1, "#F3F1EB");
-      out += `<rect x='0' y='${H - 8}' width='${W}' height='8' fill='#8C9095' opacity='.5'/>`;
-      return { image: svgURL(W, H, out), size: `${W}px ${H}px`, repeat: "repeat-x", position: "bottom left" };
+      out += wall(0, 62, 30, 16, 2, "#D2D0C9", false);
+      out += wall(160, 54, 34, 16, 2, "#D2D0C9", false);
+      out += wall(60, 92, 28, 14, 2, "#F6F4EF", true);
+      out += wall(220, 104, 30, 14, 1, "#F6F4EF", true);
+      out += `<rect x='0' y='${H - 6}' width='${W}' height='6' fill='#6E7B57' opacity='.55'/>`;
+      return { image: svgURL(W, H, out), size: "auto 100%", repeat: "repeat-x", position: "bottom left" };
     },
     // 回纹
     huiwen(st) {
