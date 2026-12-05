@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>鼓浪屿 · 风物</title>
+  <meta name="description" content="按 OpenStreetMap 的真实建筑轮廓和街巷复刻的鼓浪屿，可 3D 预览：日光岩、八卦楼、钢琴码头、菽庄花园、海天堂构、天主堂、龙头路。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23a94432'/%3E%3C/svg%3E">
+  <style>
+    :root { --ink: #1d1b18; --paper: rgba(251,249,244,.9); --muted: #6f6a61; --line: rgba(0,0,0,.09); --accent: #a94432; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #ece7dc; --paper: rgba(28,26,23,.88); --muted: #a19a8d; --line: rgba(255,255,255,.12); } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #cfdde2; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--ink); }
+    #c { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .serif { font-family: "Noto Serif SC", "Songti SC", serif; }
+    .panel { background: var(--paper); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 4px; box-shadow: 0 12px 34px -20px rgba(0,0,0,.45); z-index: 2; }
+    .title { position: fixed; left: 20px; top: 18px; padding: 16px 20px; max-width: 360px; }
+    .title a.back { font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: .08em; margin-right: 12px; }
+    .title h1 { margin: 4px 0 2px; font-size: 32px; letter-spacing: .12em; font-weight: 900; }
+    .title .latin { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+    .title p { font-size: 13px; line-height: 1.75; color: var(--muted); margin: 10px 0 0; }
+    .legend { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 12px; }
+    .legend li { cursor: pointer; }
+    .legend li b { display: inline-block; width: 18px; color: var(--accent); }
+    .legend li:hover { color: var(--accent); }
+    .stats { margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .controls { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+    .controls button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .controls button.on { background: var(--ink); color: var(--paper); }
+    .controls button:hover:not(.on) { background: var(--line); }
+    .hot { position: fixed; left: 0; top: 0; z-index: 1; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; padding: 0;
+      background: #fbf9f4; color: #1d1b18; border: 2px solid var(--accent); font: 700 12px/22px -apple-system, sans-serif;
+      text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.25); transition: opacity .25s, background .2s; }
+    .hot:hover, .hot.on { background: var(--accent); color: #fff; }
+    .hot.hide { opacity: 0; pointer-events: none; }
+    .card { position: fixed; right: 20px; top: 18px; width: 320px; padding: 18px 20px; opacity: 0; transform: translateY(-6px); pointer-events: none; transition: .25s; }
+    .card.on { opacity: 1; transform: none; pointer-events: auto; }
+    .card .from { font-size: 11px; letter-spacing: .14em; color: var(--accent); }
+    .card h3 { margin: 4px 0 8px; font-size: 22px; letter-spacing: .06em; }
+    .card p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+    .card .x { position: absolute; right: 12px; top: 10px; border: 0; background: none; font-size: 18px; color: var(--muted); cursor: pointer; }
+    .osm { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: rgba(0,0,0,.55); z-index: 2; }
+    .osm a { color: inherit; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 14px; color: #6f6a61; background: #e6ebe8; z-index: 5; transition: opacity .6s; }
+    @media (max-width: 720px) {
+      .title { left: 12px; right: 12px; top: 12px; max-width: none; padding: 12px 16px; }
+      .title h1 { font-size: 24px; }
+      .title p, .legend, .stats { display: none; }
+      .card { left: 12px; right: 12px; top: auto; bottom: 74px; width: auto; }
+      .controls { bottom: 22px; max-width: calc(100% - 24px); overflow-x: auto; }
+      .controls button { padding: 7px 10px; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="loading">正在铺岛…</div>
+  <canvas id="c"></canvas>
+
+  <div class="title panel">
+    <a class="back" href="./">← 风物</a><a class="back" href="building.html">单栋</a><a class="back" href="city.html">城市</a>
+    <h1 class="serif">鼓浪屿</h1>
+    <div class="latin">Kulangsu · Xiamen · 1.9 km²</div>
+    <p>按 OpenStreetMap 上的真实建筑轮廓和街巷复刻。岛上一千一百多栋房子，外廊洋楼、红砖大厝、骑楼挤在丘陵之间；对岸是厦门的天际线。</p>
+    <ul class="legend" id="legend"></ul>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card panel" id="card"><button class="x" aria-label="关闭">×</button><div class="from"></div><h3 class="serif"></h3><p></p></div>
+
+  <div class="controls panel">
+    <button id="bRot" class="on">自动旋转</button>
+    <button id="bTilt" class="on">移轴</button>
+    <button id="bDay" class="on">白天</button>
+    <button id="bDusk">黄昏</button>
+    <button id="bAir">全景</button>
+  </div>
+  <div class="osm">地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+
+  <script type="module" src="gulangyu/main.js?v=1"></script>
+</body>
+</html>
