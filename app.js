@@ -190,7 +190,7 @@
   // ---------- 首页 ----------
   function renderNav() {
     const nav = $("#nav");
-    nav.innerHTML = `<a href="#" class="nav-home">全部</a>` + S.map(s => `<a href="#${s.id}" data-id="${s.id}">${s.name}</a>`).join("") + `<a href="#colors" data-id="colors">色谱</a>`;
+    nav.innerHTML = `<a href="#" class="nav-home">全部</a>` + S.map(s => `<a href="#${s.id}" data-id="${s.id}">${s.name}</a>`).join("") + `<a href="#colors" data-id="colors">色谱</a><a href="building.html">建筑</a>`;
   }
 
   function renderGrid() {
