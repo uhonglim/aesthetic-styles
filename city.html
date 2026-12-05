@@ -31,7 +31,8 @@
     .controls button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .controls button.on { background: var(--ink); color: var(--paper); }
     .controls button:hover:not(.on) { background: var(--line); }
-    .hot { position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; padding: 0;
+    .panel, .controls { z-index: 2; }
+    .hot { z-index: 1; position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; padding: 0;
       background: #fbf9f4; color: #1d1b18; border: 2px solid var(--accent); font: 700 12px/22px -apple-system, sans-serif;
       text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.25); transition: opacity .25s, background .2s; }
     .hot:hover, .hot.on { background: var(--accent); color: #fff; }
@@ -132,18 +133,18 @@
     // 塔楼：4 开间 × 8 层（3m × 4m），陶土竖向遮阳片 + 浅石材窗间墙
     const towerTex = canvasTex(512, 512, (g) => {
       for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) {
-        const x = b * 128, y = f * 64, l = R(36, 48);
-        const gr = g.createLinearGradient(x, y, x, y + 52); gr.addColorStop(0, `hsl(200,14%,${l + 8}%)`); gr.addColorStop(1, `hsl(200,12%,${l}%)`);
+        const x = b * 128, y = f * 64, l = R(52, 60);
+        const gr = g.createLinearGradient(x, y, x, y + 46); gr.addColorStop(0, `hsl(190,16%,${l + 10}%)`); gr.addColorStop(1, `hsl(195,14%,${l}%)`);
         g.fillStyle = gr; g.fillRect(x, y, 128, 64);
-        g.fillStyle = "#d8d1c4"; g.fillRect(x, y + 52, 128, 12);
-        g.fillStyle = "#cfc8bb"; g.fillRect(x + 62, y, 4, 52);
-        g.fillStyle = "#a5553a"; g.fillRect(x, y, 13, 64);
-        g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x + 13, y, 4, 64);
+        g.fillStyle = "#ece6da"; g.fillRect(x, y + 46, 128, 18);
+        g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x, y + 46, 128, 2);
+        g.fillStyle = "#b8653f"; g.fillRect(x, y, 9, 64);
+        g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(x + 9, y, 3, 46);
       }
     });
     const towerEmis = canvasTex(512, 512, (g) => {
       g.fillStyle = "#000"; g.fillRect(0, 0, 512, 512);
-      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) if (rnd() < 0.4) { g.fillStyle = warmLit(); g.fillRect(b * 128 + 17, f * 64 + 2, 111, 48); }
+      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) if (rnd() < 0.4) { g.fillStyle = warmLit(); g.fillRect(b * 128 + 12, f * 64, 116, 46); }
     });
     // 住宅：4 开间 × 8 层（3.6m × 3m），白墙、阳台板、部分柚木格栅
     const resTex = canvasTex(512, 512, (g) => {
@@ -302,7 +303,7 @@
     }
     const std = o => new THREE.MeshStandardMaterial(o);
     const M = {
-      tower: facadeMat(towerTex, towerEmis, [12, 32], { rough: 0.3, metal: 0.35 }),
+      tower: facadeMat(towerTex, towerEmis, [16, 32], { rough: 0.35, metal: 0.15 }),
       res: facadeMat(resTex, resEmis, [14.4, 24], { roof: "#9a948a" }),
       shop: facadeMat(shopTex, shopEmis, [20, 14.4], { yLock: true }),
       pod: facadeMat(podTex, podEmis, [32, 10], { rough: 0.4, metal: 0.2, roof: "#7f8a6a" }),
@@ -482,10 +483,11 @@
       const ph = R(16, 24); box(I.pod, b.x1 - b.x0 - 10, ph, b.z1 - b.z0 - 10, b.cx, 0, b.cz); nBuildings++;
       // 裙楼屋顶花园
       for (let k = 0; k < 6; k++) put(I.canopy, R(b.x0 + 10, b.x1 - 10), ph + 1.5, R(b.z0 + 10, b.z1 - 10), 0, rnd() * 6, 0, 2.2, 1.5, 2.2, leafC());
-      const two = b.x1 - b.x0 > 80 && rnd() < 0.7;
+      if (dist > 300 && rnd() < 0.45) return;
+      const two = b.x1 - b.x0 > 80 && dist < 280 && rnd() < 0.55;
       const spots = two ? [[b.cx - (b.x1 - b.x0) / 4, b.cz + R(-8, 8)], [b.cx + (b.x1 - b.x0) / 4, b.cz + R(-8, 8)]] : [[b.cx, b.cz]];
       spots.forEach(([tx, tz]) => {
-        const w = R(30, two ? 38 : 46), d = R(28, two ? 36 : 44);
+        let w = R(30, two ? 38 : 46), d = R(28, two ? 36 : 44); const w0 = w, d0 = d;
         const H = Math.max(70, (80 + 170 * Math.exp(-((dist / 320) ** 2))) * R(0.65, 1.05));
         let y = ph;
         while (y < ph + H - 1) {
@@ -495,12 +497,13 @@
             box(I.garden, w * 0.86, 7, d * 0.86, tx, y, tz);
             for (let k = 0; k < 4; k++) put(I.canopy, tx + (k % 2 ? 1 : -1) * w * 0.38, y + 2, tz + (k < 2 ? 1 : -1) * d * 0.38, 0, rnd() * 6, 0, 2.4, 2, 2.4, leafC());
             y += 7;
+            if (rnd() < 0.6) { w *= R(0.86, 0.95); d *= R(0.86, 0.95); }
           }
         }
         nBuildings++;
         if (rnd() < 0.5) put(I.roof, tx, y, tz, 0, rnd() < 0.5 ? 0 : Math.PI / 2, 0, w + 4, R(9, 13), d + 4, roofC());
         else { box(I.crown, w * 0.92, 9, d * 0.92, tx, y, tz, roofC()); }
-        occluders.push({ x: tx, z: tz, w, d, h: y });
+        occluders.push({ x: tx, z: tz, w: w0, d: d0, h: y });
       });
     }
     blocks.forEach(b => {
@@ -549,7 +552,7 @@
       prof.forEach(([z, y], i) => { if (i) arc += Math.hypot(z - prof[i - 1][0], y - prof[i - 1][1]); pos.push(-L / 2, y + 0.03, z, L / 2, y + 0.03, z); uv.push(0, arc / 0.33, L / 0.34, arc / 0.33); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
       const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
       const rm = new THREE.Mesh(rg, M.pan); rm.receiveShadow = true; grp.add(rm);
-      const h = L / 2, k = S / 10;
+      const h = L / 2, k = Math.min(S / 10, 1.4);
       const rp = upturn ? [[-h - 4 * k, Rr + 4 * k], [-h - 1.6 * k, Rr + 2 * k], [-h + 3 * k, Rr + 0.9 * k], [0, Rr + 0.6 * k], [h - 3 * k, Rr + 0.9 * k], [h + 1.6 * k, Rr + 2 * k], [h + 4 * k, Rr + 4 * k]] : [[-h, Rr + 0.3], [h, Rr + 0.3]];
       const rmesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp.map(([x, y]) => new THREE.Vector3(x, y, 0))), 80, 0.5 * k, 10), M.ridge); rmesh.castShadow = true; grp.add(rmesh);
       if (upturn) [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * (h + 3 * k), Rr + 3 * k, 0), new THREE.Vector3(sx * (h + 4.6 * k), Rr + 4.6 * k, sz * 0.5 * k), new THREE.Vector3(sx * (h + 5.6 * k), Rr + 6 * k, sz * 1.2 * k)]); const t = new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.22 * k, 8), M.ridge); t.castShadow = true; grp.add(t); }));
@@ -634,7 +637,7 @@
     sun.target.position.set(0, 0, -60); scene.add(sun, sun.target);
     const MODES = {
       day: { sun: [0.42, 0.62, 0.66], sky: [3, 2, 0.003, 0.8], light: "#fff1dc", I: 3.6, hemi: 0.32, env: 0.5, fog: "#d6e0e6", exp: 0.5, glow: 0 },
-      dusk: { sun: [-0.72, 0.06, 0.7], sky: [9, 2.6, 0.008, 0.88], light: "#ff9550", I: 1.9, hemi: 0.1, env: 0.32, fog: "#c9a08c", exp: 0.72, glow: 1 }
+      dusk: { sun: [-0.72, 0.1, 0.7], sky: [6, 2.4, 0.006, 0.86], light: "#ffa060", I: 2.2, hemi: 0.18, env: 0.45, fog: "#d8b49c", exp: 0.9, glow: 1 }
     };
     function setMode(k) {
       const m = MODES[k], v = new THREE.Vector3(...m.sun).normalize();
