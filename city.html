@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南洋新城 · 风物</title>
+  <meta name="description" content="一座海湾城市里的一个片区：骑楼老城、红砖大厝博物馆、滨水文化中心、中央公园、商务区和住区，用南洋与闽南的建筑语言做现代城市，可 3D 预览。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23a94432'/%3E%3C/svg%3E">
+  <style>
+    :root { --ink: #1d1b18; --paper: rgba(251,249,244,.9); --muted: #6f6a61; --line: rgba(0,0,0,.09); --accent: #a94432; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #ece7dc; --paper: rgba(28,26,23,.88); --muted: #a19a8d; --line: rgba(255,255,255,.12); } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe7ea; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--ink); }
+    #c { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .serif { font-family: "Noto Serif SC", "Songti SC", serif; }
+    .panel { background: var(--paper); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 4px; box-shadow: 0 12px 34px -20px rgba(0,0,0,.45); }
+    .title { position: fixed; left: 20px; top: 18px; padding: 16px 20px; max-width: 370px; }
+    .title a.back { font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: .08em; margin-right: 12px; }
+    .title h1 { margin: 4px 0 2px; font-size: 32px; letter-spacing: .1em; font-weight: 900; }
+    .title .latin { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+    .title p { font-size: 13px; line-height: 1.75; color: var(--muted); margin: 10px 0 0; }
+    .legend { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 12px; }
+    .legend li { cursor: pointer; }
+    .legend li b { display: inline-block; width: 18px; color: var(--accent); }
+    .legend li:hover { color: var(--accent); }
+    .stats { margin-top: 10px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+    .controls { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+    .controls button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .controls button.on { background: var(--ink); color: var(--paper); }
+    .controls button:hover:not(.on) { background: var(--line); }
+    .hot { position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; padding: 0;
+      background: #fbf9f4; color: #1d1b18; border: 2px solid var(--accent); font: 700 12px/22px -apple-system, sans-serif;
+      text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.25); transition: opacity .25s, background .2s; }
+    .hot:hover, .hot.on { background: var(--accent); color: #fff; }
+    .hot.hide { opacity: 0; pointer-events: none; }
+    .card { position: fixed; right: 20px; top: 18px; width: 320px; padding: 18px 20px; opacity: 0; transform: translateY(-6px); pointer-events: none; transition: .25s; }
+    .card.on { opacity: 1; transform: none; pointer-events: auto; }
+    .card .from { font-size: 11px; letter-spacing: .14em; color: var(--accent); }
+    .card h3 { margin: 4px 0 8px; font-size: 22px; letter-spacing: .06em; }
+    .card p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+    .card .x { position: absolute; right: 12px; top: 10px; border: 0; background: none; font-size: 18px; color: var(--muted); cursor: pointer; }
+    .hint { position: fixed; right: 20px; bottom: 28px; font-size: 12px; color: rgba(0,0,0,.45); }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 14px; color: #6f6a61; background: #e9ece6; z-index: 5; transition: opacity .6s; }
+    @media (max-width: 720px) {
+      .title { left: 12px; right: 12px; top: 12px; max-width: none; padding: 12px 16px; }
+      .title h1 { font-size: 24px; }
+      .title p, .legend, .stats { display: none; }
+      .card { left: 12px; right: 12px; top: auto; bottom: 74px; width: auto; }
+      .controls { bottom: 14px; max-width: calc(100% - 24px); overflow-x: auto; }
+      .controls button { padding: 7px 11px; }
+      .hint { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="loading">正在生成城市…</div>
+  <canvas id="c"></canvas>
+
+  <div class="title panel">
+    <a class="back" href="./">← 风物</a><a class="back" href="building.html">单栋</a><a class="back" href="district.html">街区</a>
+    <h1 class="serif">南洋新城</h1>
+    <div class="latin">A Bay-side District · 1.6 km × 1 km</div>
+    <p>一座海湾城市里的一个片区。老城保留骑楼街坊，往东是商务区，北边是住区，中间一座公园，海边是红瓦大屋顶的文化中心。所有房子共用一套语言：白墙、闽南红瓦、红砖、柚木、花岗岩，塔楼用陶土色竖向遮阳片和空中花园。</p>
+    <ul class="legend" id="legend"></ul>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card panel" id="card"><button class="x" aria-label="关闭">×</button><div class="from"></div><h3 class="serif"></h3><p></p></div>
+
+  <div class="controls panel">
+    <button id="bRot" class="on">自动旋转</button>
+    <button id="bDay" class="on">白天</button>
+    <button id="bDusk">黄昏</button>
+    <button id="bWalk">街景</button>
+    <button id="bAir">全景</button>
+  </div>
+  <div class="hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { Sky } from "three/addons/objects/Sky.js";
+    import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    const MOBILE = matchMedia("(max-width: 720px)").matches || /Mobi|Android/i.test(navigator.userAgent);
+    const canvas = document.getElementById("c");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 1, 12000);
+    camera.position.set(820, 560, 1120);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.set(0, 20, -20);
+    controls.enableDamping = true; controls.dampingFactor = 0.06;
+    controls.autoRotate = true; controls.autoRotateSpeed = 0.25;
+    controls.maxPolarAngle = Math.PI / 2.03; controls.minDistance = 5; controls.maxDistance = 3200;
+
+    // ================= 工具 =================
+    let seed = 20261206; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const R = (a, b) => a + rnd() * (b - a);
+    function canvasTex(w, h, draw, srgb = true) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      draw(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return t;
+    }
+    const speckle = (g, W, H, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${rnd() < .5 ? "40,35,30" : "255,255,255"},${rnd() * a})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); } };
+    const warmLit = () => `hsl(${R(30, 44)},${R(70, 95)}%,${R(55, 78)}%)`;
+
+    // ================= 立面贴图（一张贴图 = 若干开间 × 若干层） =================
+    // 塔楼：4 开间 × 8 层（3m × 4m），陶土竖向遮阳片 + 浅石材窗间墙
+    const towerTex = canvasTex(512, 512, (g) => {
+      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) {
+        const x = b * 128, y = f * 64, l = R(36, 48);
+        const gr = g.createLinearGradient(x, y, x, y + 52); gr.addColorStop(0, `hsl(200,14%,${l + 8}%)`); gr.addColorStop(1, `hsl(200,12%,${l}%)`);
+        g.fillStyle = gr; g.fillRect(x, y, 128, 64);
+        g.fillStyle = "#d8d1c4"; g.fillRect(x, y + 52, 128, 12);
+        g.fillStyle = "#cfc8bb"; g.fillRect(x + 62, y, 4, 52);
+        g.fillStyle = "#a5553a"; g.fillRect(x, y, 13, 64);
+        g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x + 13, y, 4, 64);
+      }
+    });
+    const towerEmis = canvasTex(512, 512, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, 512, 512);
+      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) if (rnd() < 0.4) { g.fillStyle = warmLit(); g.fillRect(b * 128 + 17, f * 64 + 2, 111, 48); }
+    });
+    // 住宅：4 开间 × 8 层（3.6m × 3m），白墙、阳台板、部分柚木格栅
+    const resTex = canvasTex(512, 512, (g) => {
+      g.fillStyle = "#eeeae2"; g.fillRect(0, 0, 512, 512);
+      const screen = [0, 1, 2, 3].map(() => rnd() < 0.4);
+      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) {
+        const x = b * 128, y = f * 64;
+        g.fillStyle = "#f8f6f1"; g.fillRect(x + 18, y + 10, 92, 46);
+        g.fillStyle = "#3f4b51"; g.fillRect(x + 24, y + 14, 80, 38);
+        g.fillStyle = "#f8f6f1"; g.fillRect(x + 62, y + 14, 4, 38);
+        if (screen[b]) { g.fillStyle = "#8a5a36"; for (let k = 0; k < 12; k++) g.fillRect(x + 16 + k * 8.5, y + 6, 4, 50); }
+        g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x, y + 55, 128, 3);
+        g.fillStyle = "#dcd6cb"; g.fillRect(x, y + 58, 128, 6);
+      }
+      speckle(g, 512, 512, 3000, 0.05);
+    });
+    const resEmis = canvasTex(512, 512, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, 512, 512);
+      for (let f = 0; f < 8; f++) for (let b = 0; b < 4; b++) if (rnd() < 0.42) { g.fillStyle = warmLit(); g.fillRect(b * 128 + 24, f * 64 + 14, 80, 38); }
+    });
+    // 骑楼街屋：4 开间 × 4 层（5m × 3.6m），底层拱廊
+    const SHOP_TINTS = ["#f2eee6", "#efe5cf", "#e8d4ab", "#f1e4da", "#c9785b", "#e6e1d3"];
+    const shopTex = canvasTex(1024, 512, (g) => {
+      for (let u = 0; u < 4; u++) {
+        const x = u * 256, tint = SHOP_TINTS[Math.floor(rnd() * SHOP_TINTS.length)];
+        g.fillStyle = tint; g.fillRect(x, 0, 256, 512);
+        g.fillStyle = "#f7f4ee"; g.fillRect(x, 0, 16, 512); g.fillRect(x + 240, 0, 16, 512);
+        for (const y of [128, 256, 384]) { g.fillStyle = "#f7f4ee"; g.fillRect(x, y - 8, 256, 10); g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(x, y + 2, 256, 3); }
+        g.fillStyle = "#f7f4ee"; g.fillRect(x, 0, 256, 18);
+        g.fillStyle = "#6b4a30"; g.fillRect(x + 92, 26, 72, 20);
+        for (let f = 0; f < 3; f++) {
+          const y = f * 128 + (f === 0 ? 50 : 22);
+          [52, 152].forEach(wx => {
+            g.fillStyle = "#f7f4ee"; g.fillRect(x + wx - 4, y - 4, 60, f === 0 ? 70 : 92);
+            g.fillStyle = "#33393c"; g.fillRect(x + wx, y, 52, f === 0 ? 62 : 84);
+            g.fillStyle = "#8a5a36"; g.fillRect(x + wx - 22, y, 16, f === 0 ? 62 : 84); g.fillRect(x + wx + 58, y, 16, f === 0 ? 62 : 84);
+          });
+        }
+        // 底层拱廊
+        g.fillStyle = "#2c241e"; g.beginPath(); g.moveTo(x + 38, 512); g.lineTo(x + 38, 470); g.arc(x + 128, 470, 90, Math.PI, 0); g.lineTo(x + 218, 512); g.fill();
+        g.fillStyle = "#6e5643"; g.fillRect(x + 60, 470, 136, 42);
+        g.fillStyle = "#b3261e"; g.beginPath(); g.arc(x + 128, 440, 7, 0, Math.PI * 2); g.fill();
+      }
+      speckle(g, 1024, 512, 6000, 0.05);
+    });
+    const shopEmis = canvasTex(1024, 512, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, 1024, 512);
+      for (let u = 0; u < 4; u++) {
+        const x = u * 256;
+        g.fillStyle = "#ffcf8f"; g.fillRect(x + 60, 462, 136, 50);
+        g.fillStyle = "#ff4a2a"; g.beginPath(); g.arc(x + 128, 440, 8, 0, Math.PI * 2); g.fill();
+        for (let f = 0; f < 3; f++) [52, 152].forEach(wx => { if (rnd() < 0.4) { g.fillStyle = warmLit(); g.fillRect(x + wx, f * 128 + (f === 0 ? 50 : 22), 52, f === 0 ? 62 : 84); } });
+      }
+    });
+    // 裙楼：4 开间 × 2 层（8m × 5m）
+    const podTex = canvasTex(512, 256, (g) => {
+      g.fillStyle = "#ddd6ca"; g.fillRect(0, 0, 512, 256);
+      for (let f = 0; f < 2; f++) for (let b = 0; b < 4; b++) {
+        const x = b * 128, y = f * 128, gr = g.createLinearGradient(x, y, x, y + 110);
+        gr.addColorStop(0, "#7d939b"); gr.addColorStop(1, "#4c5b61"); g.fillStyle = gr; g.fillRect(x + 10, y + 16, 108, 100);
+        g.fillStyle = "#8a5a36"; g.fillRect(x, y + 4, 128, 8);
+      }
+      speckle(g, 512, 256, 2000, 0.06);
+    });
+    const podEmis = canvasTex(512, 256, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, 512, 256);
+      for (let f = 0; f < 2; f++) for (let b = 0; b < 4; b++) if (rnd() < 0.7) { g.fillStyle = warmLit(); g.fillRect(b * 128 + 10, f * 128 + 16, 108, 100); }
+    });
+    const panTex = canvasTex(64, 256, (g, W, H) => {
+      const gr = g.createLinearGradient(0, 0, W, 0);
+      gr.addColorStop(0, "#6c2817"); gr.addColorStop(0.25, "#a24529"); gr.addColorStop(0.5, "#b45232"); gr.addColorStop(0.75, "#a24529"); gr.addColorStop(1, "#6c2817");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      for (let y = 0; y < H; y += 64) { g.fillStyle = "rgba(50,15,5,.35)"; g.fillRect(0, y, W, 3); }
+    });
+    const brickTex = canvasTex(512, 512, (g, W, H) => {
+      g.fillStyle = "#cfc3b3"; g.fillRect(0, 0, W, H);
+      for (let r = 0; r * 16 < H; r++) for (let x = r % 2 ? -31 : 0; x < W; x += 63) { const v = rnd(), c = v < 0.12 ? [118, 52, 38] : v < 0.6 ? [176, 74, 48] : [186, 86, 58]; g.fillStyle = `rgb(${c})`; g.fillRect(x, r * 16, 60, 13); }
+    });
+    const grassTex = canvasTex(512, 512, (g, W, H) => {
+      g.fillStyle = "#8a9d5d"; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 26000; i++) { g.fillStyle = rnd() < .5 ? "rgba(60,90,30,.18)" : "rgba(190,200,120,.14)"; g.fillRect(rnd() * W, rnd() * H, 1, 2 + rnd() * 3); }
+    });
+    const paveTex = canvasTex(256, 256, (g, W, H) => {
+      g.fillStyle = "#b9b1a3"; g.fillRect(0, 0, W, H);
+      for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) { const d = R(-8, 8); g.fillStyle = `rgb(${212 + d},${205 + d},${193 + d})`; g.fillRect(c * 64 + (r % 2) * 32 + 1, r * 32 + 1, 62, 30); }
+      speckle(g, W, H, 3000, 0.08);
+    });
+    const asphaltTex = canvasTex(256, 256, (g, W, H) => { g.fillStyle = "#56575a"; g.fillRect(0, 0, W, H); speckle(g, W, H, 6000, 0.12); });
+    const waterNormal = canvasTex(256, 256, (g, W, H) => {
+      const img = g.createImageData(W, H), waves = [[3, 1, .9, 0], [1, 4, .7, 1.3], [5, -2, .5, 2.1], [-3, 6, .35, .4], [7, 3, .25, 3.3]];
+      const hgt = (x, y) => waves.reduce((s, [a, b, amp, ph]) => s + amp * Math.sin(2 * Math.PI * (a * x + b * y) / W + ph), 0);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1), n = new THREE.Vector3(-dx * 3, -dy * 3, 1).normalize(), i = (y * W + x) * 4;
+        img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    }, false);
+    const frondTex = canvasTex(512, 128, (g, W, H) => {
+      g.strokeStyle = "#6b6a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+      for (let x = 10; x < W - 6; x += 7) {
+        const t = x / W, len = (H / 2 - 4) * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.08));
+        [-1, 1].forEach(s => { g.strokeStyle = `rgb(${R(60, 100)},${R(110, 150)},${R(40, 60)})`; g.lineWidth = 3; g.beginPath(); g.moveTo(x, H / 2); g.quadraticCurveTo(x + 10, H / 2 + s * len * 0.6, x + 22, H / 2 + s * len); g.stroke(); });
+      }
+    });
+
+    // ================= 材质：立面用世界坐标贴图，屋顶用程序瓦纹 =================
+    const FACADE_MATS = [];
+    function facadeMat(map, emis, tile, o = {}) {
+      const m = new THREE.MeshStandardMaterial({ map, emissiveMap: emis, emissive: "#ffd7a0", emissiveIntensity: 0, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.1 });
+      const U = { tile: { value: new THREE.Vector2(...tile) }, roofCol: { value: new THREE.Color(o.roof || "#8d877d") }, yLock: { value: o.yLock ? 1 : 0 } };
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, U);
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying float vHash;")
+          .replace("#include <project_vertex>", `#include <project_vertex>
+            vec4 fwp = vec4(transformed, 1.0); vec3 fwn = objectNormal;
+            #ifdef USE_INSTANCING
+              fwp = instanceMatrix * fwp; fwn = mat3(instanceMatrix) * fwn;
+              vHash = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+            #else
+              vHash = 0.0;
+            #endif
+            fwp = modelMatrix * fwp; vWP = fwp.xyz; vWN = normalize(mat3(modelMatrix) * fwn);`);
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying float vHash; uniform vec2 tile; uniform vec3 roofCol; uniform float yLock;")
+          .replace("#include <map_fragment>", `
+            bool fTop = abs(vWN.y) > 0.5;
+            vec2 fuv = abs(vWN.x) > 0.5 ? vec2(vWP.z * sign(vWN.x), vWP.y) : vec2(-vWP.x * sign(vWN.z), vWP.y);
+            fuv /= tile;
+            fuv.x += floor(vHash * 16.0) * 0.25;
+            if (yLock < 0.5) fuv.y += floor(vHash * 8.0) / 8.0;
+            vec4 ftex = texture2D(map, fuv);
+            diffuseColor.rgb *= fTop ? roofCol : ftex.rgb;`)
+          .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance *= fTop ? vec3(0.0) : texture2D(emissiveMap, fuv).rgb;`);
+      };
+      FACADE_MATS.push(m);
+      return m;
+    }
+    function roofMat(color = "#ffffff") {
+      const m = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vStripe; varying float vH;")
+          .replace("#include <project_vertex>", `#include <project_vertex>
+            vec4 rwp = vec4(transformed, 1.0); vec3 rax = vec3(1.0, 0.0, 0.0);
+            #ifdef USE_INSTANCING
+              rwp = instanceMatrix * rwp; rax = normalize(mat3(instanceMatrix) * vec3(1.0, 0.0, 0.0));
+            #endif
+            rwp = modelMatrix * rwp; vStripe = dot(rwp.xyz, rax); vH = rwp.y;`);
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vStripe; varying float vH;")
+          .replace("#include <color_fragment>", `#include <color_fragment>
+            float s1 = vStripe / 0.34; float st = fract(s1); float k1 = clamp(1.0 - fwidth(s1) * 2.0, 0.0, 1.0);
+            float rib = 0.7 + 0.3 * smoothstep(0.0, 0.3, st) * smoothstep(1.0, 0.7, st);
+            float s2 = vH / 0.3; float k2 = clamp(1.0 - fwidth(s2) * 2.0, 0.0, 1.0);
+            float course = 0.86 + 0.14 * step(0.08, fract(s2));
+            diffuseColor.rgb *= mix(0.85, rib, k1) * mix(0.93, course, k2);`);
+      };
+      return m;
+    }
+    const std = o => new THREE.MeshStandardMaterial(o);
+    const M = {
+      tower: facadeMat(towerTex, towerEmis, [12, 32], { rough: 0.3, metal: 0.35 }),
+      res: facadeMat(resTex, resEmis, [14.4, 24], { roof: "#9a948a" }),
+      shop: facadeMat(shopTex, shopEmis, [20, 14.4], { yLock: true }),
+      pod: facadeMat(podTex, podEmis, [32, 10], { rough: 0.4, metal: 0.2, roof: "#7f8a6a" }),
+      roof: roofMat(),
+      leaf: std({ color: "#ffffff", roughness: 0.85 }),
+      garden: std({ color: "#5d7a45", roughness: 0.9 }),
+      trunk: std({ color: "#7c6e5e", roughness: 0.95 }),
+      grass: std({ map: (() => { const t = grassTex.clone(); t.needsUpdate = true; t.repeat.set(300, 300); return t; })(), roughness: 1 }),
+      park: std({ map: (() => { const t = grassTex.clone(); t.needsUpdate = true; t.repeat.set(40, 30); return t; })(), roughness: 1 }),
+      pave: std({ map: (() => { const t = paveTex.clone(); t.needsUpdate = true; t.repeat.set(1600 / 6, 1000 / 6); return t; })(), roughness: 0.85 }),
+      asphalt: std({ map: asphaltTex, roughness: 0.9 }),
+      line: std({ color: "#e9e4d8", roughness: 0.7 }),
+      granite: std({ color: "#dcd6cb", roughness: 0.8 }),
+      plaster: std({ color: "#f2eee6", roughness: 0.9 }),
+      brick: std({ map: brickTex, roughness: 0.9 }),
+      teak: std({ color: "#7a5132", roughness: 0.6 }),
+      teakSoffit: std({ color: "#9a6b42", roughness: 0.65 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: "#9fb7bd", roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.45, envMapIntensity: 1.5, emissive: "#ffcf90", emissiveIntensity: 0 }),
+      pan: std({ map: panTex, roughness: 0.8 }),
+      ridge: std({ color: "#9a3c25", roughness: 0.7 }),
+      water: new THREE.MeshPhysicalMaterial({ color: "#2f7f8f", roughness: 0.05, transparent: true, opacity: 0.92, normalMap: waterNormal, normalScale: new THREE.Vector2(0.4, 0.4), envMapIntensity: 1.3, clearcoat: 1 }),
+      frond: std({ map: frondTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }),
+      car: std({ color: "#ffffff", roughness: 0.35, metalness: 0.4 }),
+      lamp: std({ color: "#f6e8cf", emissive: "#ffcf8a", emissiveIntensity: 0, roughness: 0.5 }),
+      hull: std({ color: "#f3f1ec", roughness: 0.4 })
+    };
+    M.water.normalMap.repeat.set(60, 60);
+
+    // ================= 实例化 =================
+    const root = new THREE.Group(); scene.add(root);
+    const occluders = [];
+    const INST = new Map();
+    function inst(key, geo, mat, cast = true) { if (!INST.has(key)) INST.set(key, { geo, mat, list: [], cast }); return INST.get(key); }
+    const _e = new THREE.Euler(), _q = new THREE.Quaternion();
+    function put(g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, color = null) {
+      _e.set(rx, ry, rz, "YXZ"); _q.setFromEuler(_e);
+      g.list.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q, new THREE.Vector3(sx, sy, sz)), color });
+    }
+    const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    const prism = (() => {
+      const s = new THREE.Shape(), N = 14; s.moveTo(-0.5, 0);
+      for (let i = 0; i <= N; i++) { const z = -0.5 + i / N; s.lineTo(z, Math.pow(1 - Math.abs(z) / 0.5, 1.3)); }
+      s.lineTo(0.5, 0);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-0.5, 0, 0); return g;
+    })();
+    const blob = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); v.multiplyScalar(0.85 + Math.sin(v.x * 5) * 0.08 + Math.cos(v.z * 6 + v.y * 4) * 0.08); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
+    const I = {
+      tower: inst("tower", unitBox, M.tower), res: inst("res", unitBox, M.res), shop: inst("shop", unitBox, M.shop), pod: inst("pod", unitBox, M.pod),
+      roof: inst("roof", prism, M.roof), crown: inst("crown", unitBox, M.roof), garden: inst("garden", unitBox, M.garden),
+      canopy: inst("canopy", blob, M.leaf), trunk: inst("trunk", new THREE.CylinderGeometry(0.6, 1, 1, 6).translate(0, 0.5, 0), M.trunk),
+      line: inst("line", unitBox, M.line, false), lamp: inst("lamp", new THREE.SphereGeometry(0.35, 8, 6), M.lamp, false),
+      post: inst("post", new THREE.CylinderGeometry(0.08, 0.1, 1, 6).translate(0, 0.5, 0), M.teak, false),
+      plaster: inst("plasterI", unitBox, M.plaster), granite: inst("graniteI", unitBox, M.granite), teak: inst("teakI", unitBox, M.teak),
+      hull: inst("hull", new RoundedBoxGeometry(1, 1, 1, 2, 0.2), M.hull)
+    };
+    const box = (g, w, h, d, x, y, z, c = null) => put(g, x, y, z, 0, 0, 0, w, h, d, c);
+    const roofC = () => new THREE.Color().setHSL(R(0.025, 0.045), R(0.48, 0.62), R(0.3, 0.4));
+    const leafC = (l = 0.22) => new THREE.Color().setHSL(R(0.2, 0.3), R(0.3, 0.48), l + rnd() * 0.08);
+    function tree(x, z, s = 1, trunkH = 3.2) {
+      put(I.trunk, x, 0, z, 0, 0, 0, 0.35 * s, trunkH * s, 0.35 * s);
+      const n = 3 + Math.floor(rnd() * 2);
+      for (let k = 0; k < n; k++) { const a = rnd() * 6.28, r = rnd() * 1.4 * s, sz = R(1.6, 2.6) * s; put(I.canopy, x + Math.cos(a) * r, (trunkH + 1.2) * s + rnd() * s, z + Math.sin(a) * r, 0, rnd() * 6, 0, sz, sz * 0.7, sz, leafC()); }
+    }
+    // 椰子树：叶片实例化
+    const frondGeos = [0, 1].map(i => { const len = 3.6 + i * 0.6, g = new THREE.PlaneGeometry(len, 1.25, 10, 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k) + len / 2; p.setX(k, x); p.setZ(k, -0.075 * x * x); } g.computeVertexNormals(); return g; });
+    const FR = frondGeos.map((g, i) => inst("frond" + i, g, M.frond));
+    const palmTrunk = inst("palmTrunk", new THREE.CylinderGeometry(0.16, 0.24, 1, 6).translate(0, 0.5, 0), M.trunk);
+    function palm(x, z, h = R(9, 13)) {
+      const lean = R(-0.12, 0.12);
+      put(palmTrunk, x, 0, z, lean, rnd() * 6, 0, 1, h, 1);
+      const top = new THREE.Vector3(x, h * Math.cos(lean), z + h * Math.sin(lean) * -1);
+      top.set(x, h * 0.99, z - Math.sin(lean) * h);
+      for (let i = 0; i < 12; i++) {
+        const o = new THREE.Object3D(); o.position.copy(top); o.rotation.y = (i / 12) * 6.28 + rnd() * 0.3; o.rotateX(-Math.PI / 2 + (i % 2 ? R(0.45, 0.75) : R(-0.05, 0.25))); o.updateMatrix();
+        FR[i % 2].list.push({ m: o.matrix.clone(), color: null });
+      }
+    }
+
+    // ================= 城市格网 =================
+    const AV = [-560, -440, -320, -200, -80, 40, 160, 280, 400];          // 东西向道路（z）
+    const ST = [-780, -660, -540, -420, -300, -180, -60, 60, 180, 300, 420, 540, 660, 780]; // 南北向道路（x）
+    const avW = z => (z === -80 ? 44 : z === 400 ? 24 : 20), stW = x => (x === 60 ? 40 : 20);
+    const XMIN = -780, XMAX = 780, ZMIN = -560, ZMAX = 400, SEA = 430;
+    const PARK = { x0: -420, x1: -60, z0: -320, z1: -80 };
+    const OPERA = { x0: 180, x1: 420, z0: 280, z1: 400 };
+    const MUSEUM = { x0: -180, x1: -60, z0: 280, z1: 400 };
+    const inside = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+    const segs = [];
+    function addSeg(axis, c, a, b, w) { segs.push({ axis, c, a, b, w }); }
+    AV.forEach(z => {
+      if (z === -200) { addSeg("x", z, XMIN, PARK.x0, avW(z)); addSeg("x", z, PARK.x1, XMAX, avW(z)); }
+      else addSeg("x", z, XMIN, XMAX, avW(z));
+    });
+    ST.forEach(x => {
+      if (x === -300 || x === -180) { addSeg("z", x, ZMIN, PARK.z0, stW(x)); addSeg("z", x, PARK.z1, ZMAX, stW(x)); }
+      else if (x === 300) addSeg("z", x, ZMIN, OPERA.z0, stW(x));
+      else if (x === -120) addSeg("z", x, ZMIN, ZMAX, stW(x));
+      else addSeg("z", x, ZMIN, ZMAX, stW(x));
+    });
+
+    // 地面：郊野草地 + 城市铺装 + 海
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 4800), M.grass); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.05, SEA - 2400); ground.receiveShadow = true; root.add(ground);
+    const pave = new THREE.Mesh(new THREE.PlaneGeometry(XMAX - XMIN + 60, SEA - ZMIN + 30), M.pave); pave.rotation.x = -Math.PI / 2; pave.position.set(0, 0, (SEA + ZMIN - 30) / 2); pave.receiveShadow = true; root.add(pave);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(14000, 6000), M.water); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.6, SEA + 3000); root.add(sea);
+    { const w = new THREE.Mesh(new THREE.BoxGeometry(XMAX - XMIN + 400, 4, 3), M.granite); w.position.set(0, -1.8, SEA + 1.5); w.receiveShadow = true; root.add(w); }
+
+    // 道路
+    segs.forEach(s => {
+      const len = s.b - s.a, mid = (s.a + s.b) / 2;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(s.axis === "x" ? len : s.w, 0.1, s.axis === "x" ? s.w : len), M.asphalt);
+      m.position.set(s.axis === "x" ? mid : s.c, 0.03, s.axis === "x" ? s.c : mid); m.receiveShadow = true; root.add(m);
+      const crosses = s.axis === "x" ? ST : AV;
+      for (let t = s.a + 6; t < s.b - 6; t += 12) {
+        if (crosses.some(c => Math.abs(c - t) < 16)) continue;
+        if (s.w >= 40) { // 林荫大道：中间绿化带
+          if (s.axis === "x") box(I.garden, 12, 0.35, 6, t, 0, s.c, null); else box(I.garden, 6, 0.35, 12, s.c, 0, t, null);
+        } else if (s.axis === "x") box(I.line, 4, 0.02, 0.18, t, 0.08, s.c); else box(I.line, 0.18, 0.02, 4, s.c, 0.08, t);
+      }
+      // 行道树、路灯
+      for (let t = s.a + 10; t < s.b - 10; t += 16) {
+        if (crosses.some(c => Math.abs(c - t) < 18)) continue;
+        [-1, 1].forEach(side => {
+          const off = side * (s.w / 2 + 3.5), x = s.axis === "x" ? t : s.c + off, z = s.axis === "x" ? s.c + off : t;
+          if (inside(PARK, x, z) || inside(OPERA, x, z)) return;
+          if (s.c === 400 && side > 0) palm(x, z); else tree(x, z, R(0.85, 1.15));
+        });
+        if ((Math.round(t) / 16) % 2 < 1) [-1, 1].forEach(side => {
+          const off = side * (s.w / 2 + 1.2), x = s.axis === "x" ? t + 8 : s.c + off, z = s.axis === "x" ? s.c + off : t + 8;
+          put(I.post, x, 0, z, 0, 0, 0, 1, 7, 1); put(I.lamp, x, 7.1, z);
+        });
+        if (s.w >= 40) { if (s.axis === "x") palm(t, s.c); else palm(s.c, t); }
+      }
+    });
+
+    // ================= 街区生成 =================
+    const blocks = [];
+    for (let i = 0; i < ST.length - 1; i++) for (let j = 0; j < AV.length - 1; j++) {
+      const x0 = ST[i] + stW(ST[i]) / 2, x1 = ST[i + 1] - stW(ST[i + 1]) / 2, z0 = AV[j] + avW(AV[j]) / 2, z1 = AV[j + 1] - avW(AV[j + 1]) / 2;
+      blocks.push({ x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 });
+    }
+    let nBuildings = 0;
+    const CBD = { x: 240, z: -90 };
+
+    function shophouseRow(x0, z0, len, along, depth = 14, h = 14.4) {
+      // along = "x"：沿 x 方向一排；"z"：沿 z 方向一排
+      const w = along === "x" ? len : depth, d = along === "x" ? depth : len, cx = x0 + w / 2, cz = z0 + d / 2;
+      box(I.shop, w, h, d, cx, 0, cz); nBuildings += Math.round(len / 5);
+      put(I.roof, cx, h, cz, 0, along === "x" ? 0 : Math.PI / 2, 0, len + 0.6, 3.4, depth + 1.6, roofC());
+    }
+    function shopBlock(b) {
+      const s = 3, D = 14, x0 = b.x0 + s, x1 = b.x1 - s, z0 = b.z0 + s, z1 = b.z1 - s;
+      shophouseRow(x0, z0, x1 - x0, "x", D); shophouseRow(x0, z1 - D, x1 - x0, "x", D);
+      shophouseRow(x0, z0 + D, z1 - z0 - 2 * D, "z", D); shophouseRow(x1 - D, z0 + D, z1 - z0 - 2 * D, "z", D);
+      // 中间一排背靠背的街屋 + 小巷
+      const midZ = (z0 + z1) / 2;
+      shophouseRow(x0 + D + 10, midZ - D, x1 - x0 - 2 * D - 20, "x", D, 10.8);
+      shophouseRow(x0 + D + 10, midZ + 0.5, x1 - x0 - 2 * D - 20, "x", D, 10.8);
+      for (let k = 0; k < 8; k++) tree(R(x0 + D + 4, x1 - D - 4), rnd() < 0.5 ? R(z0 + D + 3, midZ - D - 3) : R(midZ + D + 3, z1 - D - 3), R(0.9, 1.3));
+    }
+    function resBlock(b, dist) {
+      const maxF = Math.max(5, Math.min(18, Math.round(20 - dist / 70)));
+      const D = 15, gap = 26;
+      for (let z = b.z0 + 6; z + D < b.z1 - 4; z += D + gap) {
+        const total = b.x1 - b.x0 - 12, split = total > 70 && rnd() < 0.7;
+        const parts = split ? [[b.x0 + 6, total * R(0.4, 0.55) - 5], null] : [[b.x0 + 6, total]];
+        if (split) parts[1] = [parts[0][0] + parts[0][1] + 10, total - parts[0][1] - 10];
+        parts.forEach(([x, len]) => {
+          const f = Math.max(4, Math.round(R(maxF * 0.55, maxF))), h = f * 3;
+          box(I.res, len, h, D, x + len / 2, 0, z + D / 2); nBuildings++;
+          put(I.roof, x + len / 2, h, z + D / 2, 0, 0, 0, len + 1.6, 4.2, D + 3, roofC());
+        });
+        for (let k = 0; k < 5; k++) tree(R(b.x0 + 8, b.x1 - 8), z + D + R(6, gap - 6), R(0.9, 1.3));
+      }
+    }
+    function cbdBlock(b) {
+      const dist = Math.hypot(b.cx - CBD.x, b.cz - CBD.z);
+      const ph = R(16, 24); box(I.pod, b.x1 - b.x0 - 10, ph, b.z1 - b.z0 - 10, b.cx, 0, b.cz); nBuildings++;
+      // 裙楼屋顶花园
+      for (let k = 0; k < 6; k++) put(I.canopy, R(b.x0 + 10, b.x1 - 10), ph + 1.5, R(b.z0 + 10, b.z1 - 10), 0, rnd() * 6, 0, 2.2, 1.5, 2.2, leafC());
+      const two = b.x1 - b.x0 > 80 && rnd() < 0.7;
+      const spots = two ? [[b.cx - (b.x1 - b.x0) / 4, b.cz + R(-8, 8)], [b.cx + (b.x1 - b.x0) / 4, b.cz + R(-8, 8)]] : [[b.cx, b.cz]];
+      spots.forEach(([tx, tz]) => {
+        const w = R(30, two ? 38 : 46), d = R(28, two ? 36 : 44);
+        const H = Math.max(70, (80 + 170 * Math.exp(-((dist / 320) ** 2))) * R(0.65, 1.05));
+        let y = ph;
+        while (y < ph + H - 1) {
+          const seg = Math.min(44, ph + H - y);
+          box(I.tower, w, seg, d, tx, y, tz); y += seg;
+          if (y < ph + H - 25) {
+            box(I.garden, w * 0.86, 7, d * 0.86, tx, y, tz);
+            for (let k = 0; k < 4; k++) put(I.canopy, tx + (k % 2 ? 1 : -1) * w * 0.38, y + 2, tz + (k < 2 ? 1 : -1) * d * 0.38, 0, rnd() * 6, 0, 2.4, 2, 2.4, leafC());
+            y += 7;
+          }
+        }
+        nBuildings++;
+        if (rnd() < 0.5) put(I.roof, tx, y, tz, 0, rnd() < 0.5 ? 0 : Math.PI / 2, 0, w + 4, R(9, 13), d + 4, roofC());
+        else { box(I.crown, w * 0.92, 9, d * 0.92, tx, y, tz, roofC()); }
+        occluders.push({ x: tx, z: tz, w, d, h: y });
+      });
+    }
+    blocks.forEach(b => {
+      if (inside(PARK, b.cx, b.cz) || inside(OPERA, b.cx, b.cz) || inside(MUSEUM, b.cx, b.cz)) return;
+      const dist = Math.hypot(b.cx - CBD.x, b.cz - CBD.z);
+      if (b.cx < -60 && b.cx > -660 && b.cz > 40) shopBlock(b);
+      else if (b.cx > 60 && b.cx < 540 && b.cz > -320 && b.cz < 160) cbdBlock(b);
+      else resBlock(b, dist);
+    });
+
+    // ================= 中央公园 =================
+    {
+      const p = PARK, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2;
+      const lawn = new THREE.Mesh(new THREE.PlaneGeometry(p.x1 - p.x0 - 20, p.z1 - p.z0 - 20), M.park); lawn.rotation.x = -Math.PI / 2; lawn.position.set(cx, 0.06, cz); lawn.receiveShadow = true; root.add(lawn);
+      const lakeEdge = new THREE.Mesh(new THREE.CircleGeometry(1, 64), M.granite); lakeEdge.rotation.x = -Math.PI / 2; lakeEdge.scale.set(112, 62, 1); lakeEdge.position.set(cx + 20, 0.08, cz + 10); root.add(lakeEdge);
+      const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 64), M.water); lake.rotation.x = -Math.PI / 2; lake.scale.set(108, 58, 1); lake.position.set(cx + 20, 0.1, cz + 10); root.add(lake);
+      // 小岛与亭
+      const isl = new THREE.Mesh(new THREE.CircleGeometry(1, 32), M.park); isl.rotation.x = -Math.PI / 2; isl.scale.set(18, 12, 1); isl.position.set(cx + 40, 0.12, cz + 4); root.add(isl);
+      // 园路
+      [[p.x1 - p.x0 - 20, 6, cx, p.z0 + 20], [p.x1 - p.x0 - 20, 6, cx, p.z1 - 20], [6, p.z1 - p.z0 - 20, p.x0 + 24, cz]].forEach(([w, d, x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.pave); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.receiveShadow = true; root.add(m); });
+      for (let k = 0; k < 420; k++) {
+        const x = R(p.x0 + 14, p.x1 - 14), z = R(p.z0 + 14, p.z1 - 14);
+        if (((x - cx - 20) / 118) ** 2 + ((z - cz - 10) / 68) ** 2 < 1) continue;
+        if (rnd() < 0.55) tree(x, z, R(1, 1.8), R(3, 4.5));
+      }
+      // 大榕树
+      [[p.x0 + 50, p.z0 + 45], [p.x1 - 60, p.z1 - 40], [p.x0 + 70, p.z1 - 55]].forEach(([x, z]) => {
+        put(I.trunk, x, 0, z, 0, 0, 0, 2.2, 7, 2.2);
+        for (let k = 0; k < 26; k++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 16; put(I.canopy, x + Math.cos(a) * r, 9 + rnd() * 4 - r * 0.12, z + Math.sin(a) * r, 0, rnd() * 6, 0, R(3, 5), R(2, 3), R(3, 5), leafC(0.18)); }
+      });
+      // 湖心亭（红瓦）
+      box(I.granite, 10, 0.6, 10, cx + 40, 0, cz + 4);
+      [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([dx, dz]) => box(I.teak, 0.4, 3.6, 0.4, cx + 40 + dx, 0.6, cz + 4 + dz));
+      put(I.roof, cx + 40, 4.2, cz + 4, 0, 0, 0, 12, 3.6, 12, roofC());
+    }
+
+    // ================= 屋顶（带板瓦面和燕尾脊，用于地标） =================
+    function bigRoof({ cx, cz, eaveY, L, S, Rr, T = 0.8, upturn = true, ry = 0 }) {
+      const top = z => Rr * Math.pow(Math.max(0, 1 - Math.abs(z) / S), 1.3), N = 32, prof = [];
+      for (let i = 0; i <= N; i++) { const z = -S + (2 * S * i) / N; prof.push([z, top(z)]); }
+      const grp = new THREE.Group(); grp.position.set(cx, eaveY, cz); grp.rotation.y = ry; root.add(grp);
+      const sh = new THREE.Shape(); prof.forEach(([z, y], i) => (i ? sh.lineTo(z, y) : sh.moveTo(z, y))); for (let i = N; i >= 0; i--) sh.lineTo(prof[i][0], prof[i][1] - T);
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }), [M.plaster, M.teakSoffit]);
+      slab.rotation.y = Math.PI / 2; slab.position.x = -L / 2; slab.castShadow = slab.receiveShadow = true; grp.add(slab);
+      const pos = [], uv = [], idx = []; let arc = 0;
+      prof.forEach(([z, y], i) => { if (i) arc += Math.hypot(z - prof[i - 1][0], y - prof[i - 1][1]); pos.push(-L / 2, y + 0.03, z, L / 2, y + 0.03, z); uv.push(0, arc / 0.33, L / 0.34, arc / 0.33); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+      const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
+      const rm = new THREE.Mesh(rg, M.pan); rm.receiveShadow = true; grp.add(rm);
+      const h = L / 2, k = S / 10;
+      const rp = upturn ? [[-h - 4 * k, Rr + 4 * k], [-h - 1.6 * k, Rr + 2 * k], [-h + 3 * k, Rr + 0.9 * k], [0, Rr + 0.6 * k], [h - 3 * k, Rr + 0.9 * k], [h + 1.6 * k, Rr + 2 * k], [h + 4 * k, Rr + 4 * k]] : [[-h, Rr + 0.3], [h, Rr + 0.3]];
+      const rmesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp.map(([x, y]) => new THREE.Vector3(x, y, 0))), 80, 0.5 * k, 10), M.ridge); rmesh.castShadow = true; grp.add(rmesh);
+      if (upturn) [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * (h + 3 * k), Rr + 3 * k, 0), new THREE.Vector3(sx * (h + 4.6 * k), Rr + 4.6 * k, sz * 0.5 * k), new THREE.Vector3(sx * (h + 5.6 * k), Rr + 6 * k, sz * 1.2 * k)]); const t = new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.22 * k, 8), M.ridge); t.castShadow = true; grp.add(t); }));
+      return { top, T };
+    }
+
+    // ================= 滨水文化中心：一片漂浮的红瓦大屋顶 =================
+    {
+      const o = OPERA, cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2 + 4;
+      box(I.granite, o.x1 - o.x0 - 10, 1.2, o.z1 - o.z0 - 6, cx, 0, cz);
+      const gw = 150, gd = 64, gh = 20;
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), M.glass); hall.position.set(cx, 1.2 + gh / 2, cz); root.add(hall);
+      for (let x = cx - gw / 2; x <= cx + gw / 2; x += 3) { box(I.teak, 0.4, gh, 1.2, x, 1.2, cz + gd / 2 + 0.6); box(I.teak, 0.4, gh, 1.2, x, 1.2, cz - gd / 2 - 0.6); }
+      for (let z = cz - gd / 2; z <= cz + gd / 2; z += 3) { box(I.teak, 1.2, gh, 0.4, cx - gw / 2 - 0.6, 1.2, z); box(I.teak, 1.2, gh, 0.4, cx + gw / 2 + 0.6, 1.2, z); }
+      // 内部的红砖“盒子”：剧场体量
+      box(I.plaster, 60, 16, 36, cx + 20, 1.2, cz);
+      const brickBox = new THREE.Mesh(new THREE.BoxGeometry(46, 26, 30), M.brick); brickBox.position.set(cx - 38, 1.2 + 13, cz); brickBox.castShadow = brickBox.receiveShadow = true; root.add(brickBox);
+      bigRoof({ cx, cz, eaveY: 1.2 + gh + 1, L: 196, S: 52, Rr: 17, T: 1.2 });
+      for (let k = 0; k < 12; k++) [-1, 1].forEach(s => box(I.teak, 1, gh + 1, 1, cx - 90 + k * 16.4, 1.2, cz + s * 44));
+      occluders.push({ x: cx, z: cz, w: gw, d: gd, h: 40 });
+    }
+
+    // ================= 红砖大厝 · 城市博物馆 =================
+    {
+      const m = MUSEUM, cx = (m.x0 + m.x1) / 2, z0 = m.z0 + 14;
+      box(I.granite, m.x1 - m.x0 - 12, 1, m.z1 - m.z0 - 16, cx, 0, (m.z0 + m.z1) / 2 + 2);
+      const hall = (zc, d, h, L) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(L, h, d), M.brick); b.position.set(cx, 1 + h / 2, zc); b.castShadow = b.receiveShadow = true; root.add(b);
+        box(I.granite, L + 0.4, 1.6, d + 0.4, cx, 1, zc);
+        bigRoof({ cx, cz: zc, eaveY: 1 + h - 0.2, L: L + 4, S: d / 2 + 3, Rr: d * 0.32, T: 0.5 });
+      };
+      hall(z0 + 8, 14, 8, 84);
+      box(I.granite, 70, 0.2, 18, cx, 1, z0 + 24);
+      [-1, 1].forEach(s => { const b = new THREE.Mesh(new THREE.BoxGeometry(8, 6, 18), M.brick); b.position.set(cx + s * 38, 4, z0 + 24); b.castShadow = true; root.add(b); });
+      hall(z0 + 44, 20, 11, 94);
+      box(I.teak, 8, 6, 0.6, cx, 1, z0 + 0.7);
+      occluders.push({ x: cx, z: z0 + 30, w: 90, d: 50, h: 22 });
+    }
+
+    // ================= 滨海步道 + 船 =================
+    for (let x = XMIN + 10; x < XMAX; x += 22) { if (x > OPERA.x0 && x < OPERA.x1) continue; palm(x, SEA - 8); }
+    for (let x = XMIN; x < XMAX; x += 3) box(I.teak, 0.12, 1.1, 0.12, x, 0, SEA - 1);
+    box(I.teak, XMAX - XMIN, 0.1, 0.2, 0, 1.1, SEA - 1);
+    const boats = [];
+    for (let k = 0; k < 26; k++) boats.push({ x: R(-1200, 1200), z: R(SEA + 60, SEA + 900), v: R(2, 6) * (rnd() < 0.5 ? -1 : 1), s: R(0.8, 2.2) });
+
+    // ================= 车流 =================
+    const lanes = [];
+    segs.forEach(s => {
+      const nL = s.w >= 40 ? 2 : 1;
+      for (let l = 0; l < nL; l++) [-1, 1].forEach(dir => {
+        const off = dir * (s.w >= 40 ? 6 + l * 3.4 : 2.8);
+        const len = s.b - s.a, n = Math.floor(len / (MOBILE ? 140 : 70));
+        for (let k = 0; k < n; k++) lanes.push({ s, off, dir: -dir, t: rnd() * len, v: R(9, 15) });
+      });
+    });
+    const carGeo = new RoundedBoxGeometry(4.4, 1.5, 1.9, 2, 0.35).translate(0, 0.9, 0);
+    const cars = new THREE.InstancedMesh(carGeo, M.car, lanes.length);
+    const carCols = ["#f4f2ee", "#d9dcde", "#2c2f33", "#8b9196", "#a8402f", "#2f4f6a", "#e8e2d2"];
+    lanes.forEach((c, i) => cars.setColorAt(i, new THREE.Color(carCols[Math.floor(rnd() * carCols.length)])));
+    cars.castShadow = true; root.add(cars);
+    const boatMesh = new THREE.InstancedMesh(new RoundedBoxGeometry(14, 2.4, 4.5, 2, 0.8), M.hull, boats.length); boatMesh.castShadow = true; root.add(boatMesh);
+
+    // 生成实例
+    for (const g of INST.values()) {
+      if (!g.list.length) continue;
+      const im = new THREE.InstancedMesh(g.geo, g.mat, g.list.length);
+      g.list.forEach((it, i) => { im.setMatrixAt(i, it.m); if (it.color) im.setColorAt(i, it.color); });
+      im.castShadow = g.cast; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
+    }
+    document.getElementById("stats").textContent = `约 ${nBuildings.toLocaleString()} 栋建筑 · ${(I.canopy.list.length / 3.5 | 0).toLocaleString()} 棵树 · ${lanes.length} 辆车 · 全部在你的电脑显卡上实时渲染`;
+
+    // ================= 光与天空 =================
+    const sky = new Sky(); sky.scale.setScalar(40000); scene.add(sky);
+    const envScene = new THREE.Scene(); const envSky = new Sky(); envSky.scale.setScalar(40000); envScene.add(envSky);
+    const pmrem = new THREE.PMREMGenerator(renderer); let envRT = null;
+    const hemi = new THREE.HemisphereLight("#dceaf5", "#8a7a5c", 0.35); scene.add(hemi);
+    const sun = new THREE.DirectionalLight("#fff1dc", 4);
+    sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 2048 : 8192, MOBILE ? 2048 : 8192);
+    Object.assign(sun.shadow.camera, { left: -950, right: 950, top: 750, bottom: -750, near: 10, far: 4000 });
+    sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.6;
+    sun.target.position.set(0, 0, -60); scene.add(sun, sun.target);
+    const MODES = {
+      day: { sun: [0.42, 0.62, 0.66], sky: [3, 2, 0.003, 0.8], light: "#fff1dc", I: 3.6, hemi: 0.32, env: 0.5, fog: "#d6e0e6", exp: 0.5, glow: 0 },
+      dusk: { sun: [-0.72, 0.06, 0.7], sky: [9, 2.6, 0.008, 0.88], light: "#ff9550", I: 1.9, hemi: 0.1, env: 0.32, fog: "#c9a08c", exp: 0.72, glow: 1 }
+    };
+    function setMode(k) {
+      const m = MODES[k], v = new THREE.Vector3(...m.sun).normalize();
+      [sky, envSky].forEach(s => { const u = s.material.uniforms; u.turbidity.value = m.sky[0]; u.rayleigh.value = m.sky[1]; u.mieCoefficient.value = m.sky[2]; u.mieDirectionalG.value = m.sky[3]; u.sunPosition.value.copy(v); });
+      if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene);
+      scene.environment = envRT.texture; scene.environmentIntensity = m.env;
+      sun.position.copy(v).multiplyScalar(1800).add(sun.target.position);
+      sun.color.set(m.light); sun.intensity = m.I; hemi.intensity = m.hemi;
+      scene.fog = new THREE.Fog(m.fog, 900, 5200);
+      renderer.toneMappingExposure = m.exp;
+      FACADE_MATS.forEach(f => (f.emissiveIntensity = m.glow * 1.3));
+      M.lamp.emissiveIntensity = m.glow * 4; M.glass.emissiveIntensity = m.glow * 0.5;
+      document.getElementById("bDay").classList.toggle("on", k === "day");
+      document.getElementById("bDusk").classList.toggle("on", k === "dusk");
+    }
+    setMode("day");
+
+    let composer = null;
+    if (!MOBILE) {
+      composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+      composer.addPass(new RenderPass(scene, camera));
+      const ao = new GTAOPass(scene, camera, 1, 1);
+      ao.updateGtaoMaterial({ radius: 4, distanceExponent: 1.5, thickness: 6, scale: 1.0, samples: 12 });
+      ao.blendIntensity = 0.8; composer.addPass(ao);
+      composer.addPass(new OutputPass());
+    }
+
+    // ================= 标注 =================
+    const NOTES = [
+      { p: [-360, 22, 220], view: [[-200, 120, 420], [-360, 5, 200]], from: "厦门中山路 · 新加坡牛车水", t: "骑楼老城", d: "老城整片保留骑楼街坊：五米一开间、三到四层，底层连续拱廊。每个街坊围成一圈，中间一排背靠背的街屋和小巷，院子里种树。立面颜色在白、米、浅赭和红砖之间变化，屋顶全是闽南红瓦。" },
+      { p: [-120, 26, 330], view: [[-30, 70, 470], [-120, 8, 330]], from: "闽南 · 红砖大厝", t: "城市博物馆", d: "老城和海之间放一座放大的红砖大厝做博物馆：前落、天井、顶落，花岗岩台基，燕尾脊。整个片区只有这里和文化中心用燕尾脊，其他房子的屋脊都是平的。" },
+      { p: [300, 48, 345], view: [[420, 90, 560], [300, 15, 340]], from: "现代 · 闽南", t: "滨水文化中心", d: "一片近两百米长的红瓦大屋顶漂在海边，下面是通高的玻璃大厅和柚木竖向遮阳，里面放一个红砖体量的剧场。屋脊两头起翘，是燕尾脊放大到城市尺度。" },
+      { p: [-240, 20, -200], view: [[-120, 160, 0], [-240, 0, -200]], from: "热带园林", t: "中央公园", d: "六个街坊合成一座公园，中间一片湖，湖心一座红瓦亭。几棵大榕树，周围是成片的乔木林，边上有园路一圈。" },
+      { p: [240, 230, -90], view: [[620, 320, 260], [240, 90, -90]], from: "现代主义 · 热带", t: "商务区", d: "塔楼不做全玻璃幕墙：每个开间一道陶土色竖向遮阳片，每隔十几层退进去一层做空中花园。一半塔顶是放大的红瓦坡顶，一半是陶土百叶顶。裙楼屋顶也种满树。" },
+      { p: [-520, 60, -440], view: [[-300, 220, -200], [-520, 20, -440]], from: "现代住宅", t: "住区", d: "北边是东西向的板楼，楼与楼之间留出二十多米的绿化院子，离商务区越远楼越矮。全部用红瓦坡屋顶，从高处看整个片区是一片连续的红色屋面。" },
+      { p: [-300, 6, 420], view: [[-430, 14, 470], [-250, 4, 400]], from: "南洋", t: "滨海步道", d: "沿海一条步道，一排椰子树和柚木栏杆，海上有船。" }
+    ];
+    const card = document.getElementById("card"), legend = document.getElementById("legend");
+    const hots = NOTES.map((n, i) => {
+      const b = document.createElement("button"); b.className = "hot"; b.textContent = i + 1; b.onclick = () => openNote(i, false); document.body.appendChild(b);
+      const li = document.createElement("li"); li.innerHTML = `<b>${i + 1}</b>${n.t}`; li.onclick = () => openNote(i, true); legend.appendChild(li);
+      n.v = new THREE.Vector3(...n.p); return b;
+    });
+    function openNote(i, go) {
+      hots.forEach((h, k) => h.classList.toggle("on", k === i));
+      card.querySelector(".from").textContent = NOTES[i].from; card.querySelector("h3").textContent = NOTES[i].t; card.querySelector("p").textContent = NOTES[i].d;
+      card.classList.add("on"); setRotate(false);
+      if (go) flyTo(...NOTES[i].view);
+    }
+    card.querySelector(".x").onclick = () => { card.classList.remove("on"); hots.forEach(h => h.classList.remove("on")); };
+    const bRot = document.getElementById("bRot");
+    function setRotate(on) { controls.autoRotate = on; bRot.classList.toggle("on", on); }
+    bRot.onclick = () => setRotate(!controls.autoRotate);
+    document.getElementById("bDay").onclick = () => setMode("day");
+    document.getElementById("bDusk").onclick = () => setMode("dusk");
+    let fly = null;
+    function flyTo(pos, target) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), s: performance.now() }; setRotate(false); }
+    document.getElementById("bWalk").onclick = () => flyTo([-640, 2, 36], [-380, 8, 40]);
+    document.getElementById("bAir").onclick = () => flyTo(MOBILE ? [900, 1300, 1600] : [820, 560, 1120], [0, 20, -20]);
+    controls.addEventListener("start", () => { fly = null; });
+
+    function resize() {
+      const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+      if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    addEventListener("resize", resize); resize();
+    if (innerWidth < innerHeight) { camera.fov = 52; camera.updateProjectionMatrix(); camera.position.set(900, 1300, 1600); }
+
+    // 标注遮挡：用粗略的建筑包围盒判断
+    const blockedBy = (a, b) => occluders.some(o => {
+      for (let t = 0.05; t < 0.97; t += 0.05) { const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; if (y < o.h && Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2) return true; }
+      return false;
+    });
+
+    const tmp = new THREE.Vector3(), clock = new THREE.Clock(), mtx = new THREE.Matrix4(), qY = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
+    let frameN = 0;
+    function frame(t) {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (fly) { const k = Math.min(1, (t - fly.s) / 2200), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
+      controls.update();
+      // 车
+      lanes.forEach((c, i) => {
+        const len = c.s.b - c.s.a; c.t = (c.t + c.dir * c.v * dt + len) % len;
+        const along = c.s.a + c.t;
+        if (c.s.axis === "x") { pv.set(along, 0.08, c.s.c + c.off); qY.setFromAxisAngle(up, c.dir > 0 ? 0 : Math.PI); }
+        else { pv.set(c.s.c + c.off, 0.08, along); qY.setFromAxisAngle(up, c.dir > 0 ? -Math.PI / 2 : Math.PI / 2); }
+        cars.setMatrixAt(i, mtx.compose(pv, qY, one));
+      });
+      cars.instanceMatrix.needsUpdate = true;
+      boats.forEach((b, i) => { b.x += b.v * dt; if (b.x > 1400) b.x = -1400; if (b.x < -1400) b.x = 1400; pv.set(b.x, -1.2, b.z); qY.identity(); boatMesh.setMatrixAt(i, mtx.compose(pv, qY, new THREE.Vector3(b.s, b.s, b.s))); });
+      boatMesh.instanceMatrix.needsUpdate = true;
+      waterNormal.offset.x += dt * 0.004; waterNormal.offset.y += dt * 0.003;
+      composer ? composer.render() : renderer.render(scene, camera);
+      const check = frameN++ % 12 === 0;
+      NOTES.forEach((n, i) => {
+        tmp.copy(n.v).project(camera);
+        const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+        if (vis && check) n.hidden = blockedBy(camera.position, n.v);
+        hots[i].classList.toggle("hide", !vis || n.hidden);
+        hots[i].style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`;
+      });
+      requestAnimationFrame(frame);
+    }
+    const ld = document.getElementById("loading"); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
